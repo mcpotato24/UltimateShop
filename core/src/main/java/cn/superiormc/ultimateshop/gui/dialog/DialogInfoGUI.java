@@ -104,7 +104,7 @@ public class DialogInfoGUI extends DialogGUI {
         }
         if (enableBuyMore) {
             builder.action(DialogAction.of("amount", getDialogText("info.buttons.buy-more", "item-name", itemName),
-                    response -> new DialogBuyMoreGUI(player, item).openGUI(true)));
+                    response -> new DialogBuyMoreGUI(player, item, this, amount).openGUI(true)));
         }
         addCustomActions(builder);
         builder.action(DialogAction.of("back", getDialogText("info.buttons.back"), response -> {

@@ -6,6 +6,8 @@ import cn.superiormc.ultimateshop.gui.DialogGUI;
 import cn.superiormc.ultimateshop.gui.FormGUI;
 import cn.superiormc.ultimateshop.gui.GUIStatus;
 import cn.superiormc.ultimateshop.gui.InvGUI;
+import cn.superiormc.ultimateshop.gui.dialog.DialogBuyMoreGUI;
+import cn.superiormc.ultimateshop.gui.dialog.DialogInfoGUI;
 import cn.superiormc.ultimateshop.gui.inv.CommonGUI;
 import cn.superiormc.ultimateshop.gui.inv.ShopGUI;
 import cn.superiormc.ultimateshop.gui.inv.editor.EditorFileListGUI;
@@ -854,6 +856,10 @@ public class MenuStatusManager extends AbstractManager {
             if (current == null || isSamePage(current, next)) {
                 return;
             }
+            if (isTransientQuantityInput(current)
+                    || (current instanceof DialogInfoGUI && isTransientQuantityInput(next))) {
+                return;
+            }
             if (!isSamePage(entries.peekLast(), current)) {
                 entries.addLast(current);
             }
@@ -866,12 +872,16 @@ public class MenuStatusManager extends AbstractManager {
             AbstractGUI previous;
             do {
                 previous = entries.pollLast();
-            } while (previous != null && isSamePage(previous, current));
+            } while (previous != null && (isSamePage(previous, current) || isTransientQuantityInput(previous)));
             return previous;
         }
 
         private synchronized boolean isEmpty() {
             return entries.isEmpty();
+        }
+
+        private static boolean isTransientQuantityInput(AbstractGUI gui) {
+            return gui instanceof DialogBuyMoreGUI;
         }
 
         private static boolean isSamePage(AbstractGUI first, AbstractGUI second) {
