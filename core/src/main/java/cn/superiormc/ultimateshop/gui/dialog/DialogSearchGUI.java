@@ -102,6 +102,7 @@ public class DialogSearchGUI extends DialogGUI {
             ObjectSearchResultButton result = new ObjectSearchResultButton(matched.get(i), menu.getResultLore());
             ObjectDisplayItemStack display = result.getDisplayItem(player, 1);
             ObjectItem item = matched.get(i);
+            DialogProductTooltip.applyProductLore(player, menu, display);
             DialogAction action = display.parseToDialogButton("result_" + i,
                     response -> DialogProductRouter.openProduct(player, menu, item));
             if (action != null) {

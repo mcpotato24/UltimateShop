@@ -3,6 +3,7 @@ package cn.superiormc.ultimateshop.objects.buttons.subobjects;
 import cn.superiormc.ultimateshop.api.ShopHelper;
 import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.gui.dialog.DialogAction;
+import cn.superiormc.ultimateshop.gui.dialog.DialogProductTooltip;
 import cn.superiormc.ultimateshop.gui.dialog.DialogResponse;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.ErrorManager;
@@ -235,15 +236,7 @@ public class ObjectDisplayItemStack {
         String tooltip = null;
         if (meta != null) {
             List<String> lore = UltimateShop.methodUtil.getItemLore(meta);
-            if (lore != null && !lore.isEmpty()) {
-                if (lore.get(0).isEmpty()) {
-                    lore.removeFirst();
-                }
-                if (lore.get(lore.size() - 1).isEmpty()) {
-                    lore.removeLast();
-                }
-                tooltip = String.join("\n", lore);
-            }
+            tooltip = DialogProductTooltip.toTooltipText(lore);
         }
         return DialogAction.of(id, label, tooltip, handler);
     }

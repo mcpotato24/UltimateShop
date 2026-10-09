@@ -80,6 +80,7 @@ public class DialogShopGUI extends DialogGUI {
 
     private void addButton(DialogView.Builder builder, int slot, AbstractButton button, String menuLayout) {
         ObjectDisplayItemStack display = button.getDisplayItem(player, 1);
+        DialogProductTooltip.applyProductLore(player, menu, display);
         DialogAction action = display.parseToDialogButton("slot_" + slot, response -> {
             if (button instanceof ObjectItem item) {
                 DialogProductRouter.openProduct(player, menu, item);

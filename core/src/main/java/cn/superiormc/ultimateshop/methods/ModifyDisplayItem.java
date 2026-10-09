@@ -97,8 +97,45 @@ public class ModifyDisplayItem {
             String clickType,
             ItemStack displayedItem
     ) {
+        return renderLoreTemplate(player, multi, item, buyMore, bedrock, clickType,
+                displayedItem, item.getAddLore(player));
+    }
+
+    public static List<String> getDialogProductLore(
+            Player player,
+            ObjectItem item,
+            List<String> templateLines,
+            ItemStack displayedItem
+    ) {
+        if (templateLines == null) {
+            return new ArrayList<>();
+        }
+        List<String> rendered = renderLoreTemplate(player, 1, item, false, true, "general",
+                displayedItem, new ArrayList<>(templateLines));
+        if (rendered.isEmpty()) {
+            return rendered;
+        }
+        return CommonUtil.modifyList(player, rendered,
+                "shop", item.getShop(),
+                "product", item.getProduct());
+    }
+
+    private static List<String> renderLoreTemplate(
+            Player player,
+            int multi,
+            ObjectItem item,
+            boolean buyMore,
+            boolean bedrock,
+            String clickType,
+            ItemStack displayedItem,
+            List<String> rawLines
+    ) {
 
         List<String> resultLore = new ArrayList<>();
+
+        if (rawLines == null) {
+            return resultLore;
+        }
 
         ObjectCache cache = CacheManager.cacheManager.getObjectCache(player);
         if (cache == null) {
@@ -127,7 +164,11 @@ public class ModifyDisplayItem {
         List<String> sellPrice = ObjectPrices.getDisplayName(player, multi,
                 sellResultMap, displaySellPrice.getMode(), false);
 
-        for (String rawLine : item.getAddLore(player)) {
+        for (String rawLine : rawLines) {
+            if (rawLine == null) {
+                resultLore.add("");
+                continue;
+            }
 
             if (rawLine.endsWith("-i") || rawLine.endsWith("-m") || rawLine.endsWith("-b")) {
                 ErrorManager.errorManager.sendErrorMessage("§cYour display item add lore config is not updated, please reconfigure your " +

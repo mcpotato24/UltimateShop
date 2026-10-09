@@ -245,3 +245,36 @@ Behavior:
 * The information dialog Back button returns through the GUI history and
   falls back to the product's shop with normal menu routing when there is
   no previous view.
+
+### Product hover tooltips: `dialog.product-lore`
+
+Shop and search result menus. Set `dialog.product-lore` to replace the
+hover tooltip of product entries with an independent dialog-only template:
+
+```yml
+dialog:
+  enabled: true
+  layout: multi-action
+  product-action: purchase
+  product-lore:
+    - '@a<gray>Buy: {buy-price}'
+    - '@b<gray>Sell: {sell-price}'
+    - '<gray>{item-name} x{amount}'
+```
+
+Behavior:
+
+* The template uses the same placeholder and `@` conditional engine as
+  inventory `add-lore`, computed for the current product at unit amount
+  (`amount` is `1`). Price-first lines should use `@a` (has buy price)
+  and `@b` (has sell price), as above. Common placeholders include
+  `{buy-price}`, `{sell-price}`, `{item-name}`, and `{amount}`. Both shop
+  and search menus additionally support `{shop}` (shop ID) and
+  `{product}` (product ID).
+* When present, the rendered template replaces the display-item lore for
+  product entries. Inventory hotkey hints and the search `result-lore`
+  header are not concatenated. Both `multi-action` button tooltips and
+  `item-action-list` item tooltips use the same rendered lore.
+* When absent, tooltips keep the existing display-item content unchanged.
+* Lines support MiniMessage and PlaceholderAPI. Leading and trailing
+  blank lines are trimmed; interior blank separator lines are kept.
