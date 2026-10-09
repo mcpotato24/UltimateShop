@@ -14,14 +14,16 @@ import cn.superiormc.ultimateshop.methods.ProductTradeStatus;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
 import cn.superiormc.ultimateshop.objects.items.ObjectAction;
-import cn.superiormc.ultimateshop.objects.menus.ObjectMoreMenu;
 import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
+import cn.superiormc.ultimateshop.objects.menus.ObjectMoreMenu;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +45,11 @@ public class DialogInfoGUI extends DialogGUI {
         super(player);
         this.item = item;
         this.menu = item.getBuyMoreMenu();
-        this.enableBuyMore = item.getBuyMore() && menu != null && ConfigManager.configManager.containsClickAction("select-amount");
+        // Presence keeps NONE bound for inventory; only documented NEVER disables natively.
+        boolean hasSelectAmount = ConfigManager.configManager.containsClickAction("select-amount");
+        String rawSelectAmount = ConfigManager.configManager.getString("menu.click-event.select-amount", "NONE");
+        this.enableBuyMore = DialogInfoCustomActionPolicy.isNativeQuantityControlAvailable(
+                item.getBuyMore(), menu != null, hasSelectAmount, rawSelectAmount);
         this.amount = getAmount(amount);
     }
 
@@ -96,7 +102,7 @@ public class DialogInfoGUI extends DialogGUI {
                         }));
             }
         }
-        if (item.getBuyMore() && ConfigManager.configManager.containsClickAction("select-amount")) {
+        if (enableBuyMore) {
             builder.action(DialogAction.of("amount", getDialogText("info.buttons.buy-more", "item-name", itemName),
                     response -> new DialogBuyMoreGUI(player, item).openGUI(true)));
         }
@@ -116,6 +122,9 @@ public class DialogInfoGUI extends DialogGUI {
             ConfigurationSection section = ConfigManager.configManager.getSection("menu.click-event-actions." + actionType);
             if (section == null || section.getBoolean("buy-only", false) && item.getBuyPrice().empty
                     || section.getBoolean("sell-only", false) && item.getSellPrice().empty) continue;
+            // Native quantity input already covers plain buy_more_menu duplicates; stacks stay distinct.
+            if (!DialogInfoCustomActionPolicy.shouldShowInInfo(section, enableBuyMore, this::lookupBuyMoreMenuConfigs)) continue;
+            // Per-click callback: the same action bound twice keeps both buttons with their own ClickType.
             builder.action(DialogAction.of("click_" + type.name(), section.getString("display-name", actionType), response -> {
                 ObjectAction action = new ObjectAction(section, item);
                 action.runAllActions(new ObjectThingRun(player, type));
@@ -129,6 +138,22 @@ public class DialogInfoGUI extends DialogGUI {
     @Override
     public ObjectMenu getMenu() {
         return menu;
+    }
+
+    private ConfigurationSection lookupBuyMoreMenuConfigs(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return null;
+        }
+        try {
+            File file = new File(UltimateShop.instance.getDataFolder(),
+                    ObjectMenu.BUY_MORE_MENU_FOLDER + "/" + fileName.trim() + ".yml");
+            if (!file.isFile()) {
+                return null;
+            }
+            return YamlConfiguration.loadConfiguration(file);
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     public int getAmount(String amountString) {

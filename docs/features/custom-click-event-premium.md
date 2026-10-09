@@ -53,8 +53,11 @@ Each action in `click-event-actions` support those options, like example above:
 * display-name: The friendly name displayed.
 * buy-only: This click event button will only display when this product can be purchased (means has buy price).
 * sell-only: This click event button will only display when this product can be sold (means has sell price).
+* show-in-dialog-info: Set to `false` to hide only this custom action from the dialog info view (default `true`). Top-level scalar, so inventory click handling ignores it.
 
-Those options only work in bedrock form UI.
+Those options only work in bedrock form UI, except `buy-only`/`sell-only` and `show-in-dialog-info`, which also apply to the dialog info view.
+
+Dialog info shows the native quantity control when the product has `buy-more` and `click-event.select-amount` is still bound (`NONE` keeps it bound; only `NEVER` disables it). While native control is present, a custom action is hidden as a duplicate only when every entry is a bare `buy_more_menu` for the current product (`shop: '{shop}'`, `item: '{item}'`, no extra keys) opening a normal-quantity menu (inline `quantity-mode` wins, menu file is the fallback; an omitted menu means the default normal menu). Anything else stays visible: mixed or named entries, gated entries (`click-type`, `apply`, `fail-type`, platform flags, ...), other targets, or stack quantity mode. Each click binding keeps its own dialog button and callback, so one action bound to several click types still shows once per click.
 
 ## Showcase
 
