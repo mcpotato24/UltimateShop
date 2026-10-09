@@ -82,7 +82,7 @@ public class DialogShopGUI extends DialogGUI {
         ObjectDisplayItemStack display = button.getDisplayItem(player, 1);
         DialogAction action = display.parseToDialogButton("slot_" + slot, response -> {
             if (button instanceof ObjectItem item) {
-                new DialogInfoGUI(player, item).openGUI(true);
+                DialogProductRouter.openProduct(player, menu, item);
             } else {
                 button.clickEvent(ClickType.LEFT, player);
             }

@@ -2,9 +2,11 @@ package cn.superiormc.ultimateshop.gui.dialog;
 
 import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.gui.DialogGUI;
+import cn.superiormc.ultimateshop.gui.inv.ShopGUI;
 import cn.superiormc.ultimateshop.managers.CacheManager;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
+import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.methods.ModifyDisplayItem;
 import cn.superiormc.ultimateshop.methods.Product.BuyProductMethod;
 import cn.superiormc.ultimateshop.methods.Product.SellProductMethod;
@@ -99,8 +101,11 @@ public class DialogInfoGUI extends DialogGUI {
                     response -> new DialogBuyMoreGUI(player, item).openGUI(true)));
         }
         addCustomActions(builder);
-        builder.action(DialogAction.of("back", getDialogText("info.buttons.back"), response ->
-                new DialogShopGUI(player, item.getShopObject(), item.getShopObject().getShopMenuObject(), true).openGUI(true)));
+        builder.action(DialogAction.of("back", getDialogText("info.buttons.back"), response -> {
+            if (!MenuStatusManager.menuStatusManager.openPreviousGUI(player, null, item.getShop())) {
+                ShopGUI.openGUI(player, item.getShopObject(), false, true);
+            }
+        }));
         dialog = builder.build();
     }
 

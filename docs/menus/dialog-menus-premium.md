@@ -182,3 +182,66 @@ These values support `{lang:...}` language references. Product information strin
         remove: '{lang:menu.dialog.favourite-edit.buttons.remove}'
         back: '{lang:menu.dialog.favourite-edit.buttons.back}'
 ```
+
+## Hybrid Dialog Views (Opt-in)
+
+Two per-menu keys let dialog menus hand specific steps back to classic
+inventory views. Both default to the historic dialog-only behavior, so
+existing menus are unchanged unless you opt in.
+
+### Search results in inventory: `dialog.results-view`
+
+Search menus only. Set `results-view: inventory` to keep the native dialog
+text input but render matches in the classic search inventory:
+
+```yml
+dialog:
+  enabled: true
+  content: '<gray>Type a keyword, then press Search.'
+  results-view: inventory # default: dialog
+```
+
+Behavior:
+
+* The menu still opens as a dialog first, so keyword entry keeps the native
+  dialog input. Submitting the keyword opens the classic inventory with the
+  matches; the submitted keyword is stored on the dialog, so going back
+  restores the dialog with the latest keyword intact.
+* Inside the inventory results, the `input-name` / `search-name` action
+  buttons return deposited input items to the player first, then reopen the
+  native dialog input instead of the chat prompt, so repeat searches stay in
+  the dialog flow. Input items are returned, not transferred: place them
+  again after arriving at the inventory view.
+
+### Result clicks open the quantity menu: `dialog.product-action`
+
+Shop and search result menus. Set `product-action: purchase` so clicking a
+product opens the normal classic quantity (buy-more) inventory instead of
+the product information dialog:
+
+```yml
+dialog:
+  enabled: true
+  product-action: purchase # default: info
+```
+
+Behavior:
+
+* Dialog product actions and hybrid inventory LEFT clicks never perform an
+  instant purchase in `purchase` mode. They open the regular
+  inventory quantity menu, using the same menu the product would normally
+  use: the only-buy / only-sell defaults or the product's custom
+  `buy-more-menu` section. A quantity menu without a loaded menu config is
+  rejected even when `menu.buy-more-menu.not-open-when-invalid` is off.
+* In classic inventory search results with both `results-view: inventory`
+  and `product-action: purchase`, LEFT click opens the quantity menu (or
+  opens the information dialog when no usable quantity menu exists).
+  RIGHT and other click types keep the legacy click behavior unchanged;
+  without the opt-in, result clicks behave exactly as before.
+* When the product has no usable quantity menu (buy-more disabled, or the
+  menu is rejected by `menu.buy-more-menu.not-open-when-invalid`), the click
+  falls back to the information dialog. Trade and click semantics are
+  otherwise unchanged.
+* The information dialog Back button returns through the GUI history and
+  falls back to the product's shop with normal menu routing when there is
+  no previous view.

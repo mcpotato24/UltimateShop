@@ -196,4 +196,16 @@ public class BuyMoreGUI extends InvGUI {
         BuyMoreGUI gui = new BuyMoreGUI(player, item, menu);
         gui.openGUI(true);
     }
+
+    // Forces the chest quantity menu even when dialogs are enabled; keeps the invalid-menu gate.
+    public static void openInventoryGUI(Player player, ObjectItem item, ObjectMoreMenu menu) {
+        if (item == null || menu == null || menu.getConfig() == null) {
+            return;
+        }
+        if (ConfigManager.configManager.getBoolean("menu.buy-more-menu.not-open-when-invalid") && menu.isInvalid()) {
+            return;
+        }
+        BuyMoreGUI gui = new BuyMoreGUI(player, item, menu);
+        gui.openGUI(true);
+    }
 }

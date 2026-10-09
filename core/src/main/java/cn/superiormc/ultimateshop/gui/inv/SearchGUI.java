@@ -3,6 +3,8 @@ package cn.superiormc.ultimateshop.gui.inv;
 import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.api.ShopHelper;
 import cn.superiormc.ultimateshop.gui.InvGUI;
+import cn.superiormc.ultimateshop.gui.dialog.DialogProductRouter;
+import cn.superiormc.ultimateshop.gui.dialog.DialogRoutingPolicy;
 import cn.superiormc.ultimateshop.gui.dialog.DialogSearchGUI;
 import cn.superiormc.ultimateshop.gui.Prompt;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
@@ -51,6 +53,13 @@ public class SearchGUI extends InvGUI {
         super(owner);
         this.menu = menu;
         this.bypass = bypass;
+    }
+
+    private SearchGUI(Player owner, ObjectSearchMenu menu, boolean bypass, String keyword) {
+        super(owner);
+        this.menu = menu;
+        this.bypass = bypass;
+        this.searchKeyword = normalizeKeyword(owner, keyword);
     }
 
     @Override
@@ -164,6 +173,10 @@ public class SearchGUI extends InvGUI {
 
         ObjectSearchResultButton resultButton = resultButtons.get(slot);
         if (resultButton != null) {
+            if (type == ClickType.LEFT && isPurchaseResultsMode()) {
+                openPurchaseResult(resultButton.getItem());
+                return true;
+            }
             resultButton.getItem().clickEvent(type, player);
             queueRefresh();
             return true;
@@ -181,6 +194,11 @@ public class SearchGUI extends InvGUI {
         switch (button.getActionType()) {
             case "input-name":
             case "search-name":
+                if (menu.isUseDialog() && DialogRoutingPolicy.useInventoryResultsView(
+                        menu.getString("dialog.results-view", "dialog"))) {
+                    openDialogInput();
+                    return;
+                }
                 promptName();
                 return;
             case "clear-search":
@@ -282,12 +300,7 @@ public class SearchGUI extends InvGUI {
                 LanguageManager.languageManager.getStringText(player, "plugin.search-gui-name-input", "&fType the item name you want to search in chat. Type {value} to remove the name filter.", "value", ConfigManager.configManager.getStringWithLang(player, "menu.search-gui.prompt.clear-keyword")),
                 (p, input) -> {
                     suppressCloseReturn = false;
-                    String normalizedInput = input == null ? "" : input.trim();
-                    if (normalizedInput.equalsIgnoreCase("clear")
-                            || normalizedInput.equalsIgnoreCase(ConfigManager.configManager.getStringWithLang(player, "menu.search-gui.prompt.clear-keyword"))) {
-                        normalizedInput = "";
-                    }
-                    searchKeyword = normalizedInput;
+                    searchKeyword = normalizeKeyword(p, input);
                     openGUI(true);
                 },
                 p -> {
@@ -296,6 +309,27 @@ public class SearchGUI extends InvGUI {
                 },
                 false
         ));
+    }
+
+    private void openDialogInput() {
+        returnInputItems();
+        new DialogSearchGUI(player, menu, true, searchKeyword).openGUI(true);
+    }
+
+    private static String normalizeKeyword(Player player, String input) {
+        return DialogRoutingPolicy.normalizeSearchKeyword(input,
+                ConfigManager.configManager.getStringWithLang(player, "menu.search-gui.prompt.clear-keyword"));
+    }
+
+    private boolean isPurchaseResultsMode() {
+        return menu.isUseDialog()
+                && DialogRoutingPolicy.useInventoryResultsView(menu.getString("dialog.results-view", "dialog"))
+                && DialogRoutingPolicy.usePurchaseProductAction(menu.getString("dialog.product-action", "info"));
+    }
+
+    private void openPurchaseResult(ObjectItem item) {
+        DialogProductRouter.openProduct(player, menu, item);
+        queueRefresh();
     }
 
     private void queueRefresh() {
@@ -329,5 +363,18 @@ public class SearchGUI extends InvGUI {
         }
         SearchGUI gui = new SearchGUI(player, menu, bypass);
         gui.openGUI(reopen);
+    }
+
+    // Forces inventory results even when the menu uses dialogs. Keyword stays on this instance for history Back.
+    public static void openInventoryGUI(Player player, ObjectSearchMenu menu, boolean bypass, String keyword) {
+        if (menu == null || menu.getConfig() == null) {
+            LanguageManager.languageManager.sendStringText(player,
+                    "error.menu-not-found",
+                    "menu",
+                    menu == null ? "search" : menu.getName());
+            return;
+        }
+        SearchGUI gui = new SearchGUI(player, menu, bypass, keyword);
+        gui.openGUI(true);
     }
 }

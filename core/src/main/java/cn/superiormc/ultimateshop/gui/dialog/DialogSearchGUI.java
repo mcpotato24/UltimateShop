@@ -2,6 +2,8 @@ package cn.superiormc.ultimateshop.gui.dialog;
 
 import cn.superiormc.ultimateshop.api.ShopHelper;
 import cn.superiormc.ultimateshop.gui.DialogGUI;
+import cn.superiormc.ultimateshop.gui.inv.SearchGUI;
+import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
 import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
@@ -25,17 +27,17 @@ public class DialogSearchGUI extends DialogGUI {
 
     private final boolean bypass;
 
-    private final String searchKeywords;
+    private String searchKeywords;
 
     public DialogSearchGUI(Player player, ObjectSearchMenu menu, boolean bypass) {
         this(player, menu, bypass, "");
     }
 
-    private DialogSearchGUI(Player player, ObjectSearchMenu menu, boolean bypass, String keyword) {
+    public DialogSearchGUI(Player player, ObjectSearchMenu menu, boolean bypass, String keyword) {
         super(player);
         this.menu = menu;
         this.bypass = bypass;
-        this.searchKeywords = keyword;
+        this.searchKeywords = keyword == null ? "" : keyword;
     }
 
     @Override
@@ -56,8 +58,7 @@ public class DialogSearchGUI extends DialogGUI {
         builder.layout(dialogLayout);
         builder.input(DialogInput.text("keyword", getDialogText("search.input"), searchKeywords));
         builder.action(DialogAction.of("search", getDialogText("search.buttons.search"), response ->
-                new DialogSearchGUI(player, menu, true,
-                        response.getText("keyword") == null ? "" : response.getText("keyword")).openGUI(true)));
+                submitSearch(response.getText("keyword") == null ? "" : response.getText("keyword"))));
         if (!searchKeywords.trim().isEmpty()) {
             addResults(builder, itemActionLayout);
         }
@@ -80,6 +81,17 @@ public class DialogSearchGUI extends DialogGUI {
         dialog = builder.build();
     }
 
+    private void submitSearch(String rawKeyword) {
+        String keyword = DialogRoutingPolicy.normalizeSearchKeyword(rawKeyword,
+                ConfigManager.configManager.getStringWithLang(player, "menu.search-gui.prompt.clear-keyword"));
+        this.searchKeywords = keyword;
+        if (DialogRoutingPolicy.useInventoryResultsView(menu.getString("dialog.results-view", "dialog"))) {
+            SearchGUI.openInventoryGUI(player, menu, true, keyword);
+            return;
+        }
+        new DialogSearchGUI(player, menu, true, keyword).openGUI(true);
+    }
+
     private void addResults(DialogView.Builder builder, boolean itemActionLayout) {
         List<ObjectItem> matched = ShopHelper.getTargetItems(searchKeywords, player);
         if (matched == null) {
@@ -91,9 +103,7 @@ public class DialogSearchGUI extends DialogGUI {
             ObjectDisplayItemStack display = result.getDisplayItem(player, 1);
             ObjectItem item = matched.get(i);
             DialogAction action = display.parseToDialogButton("result_" + i,
-                    response -> {
-                        new DialogInfoGUI(player, item).openGUI(true);
-                    });
+                    response -> DialogProductRouter.openProduct(player, menu, item));
             if (action != null) {
                 if (itemActionLayout) {
                     builder.itemAction(display.getItemStack(), action);
