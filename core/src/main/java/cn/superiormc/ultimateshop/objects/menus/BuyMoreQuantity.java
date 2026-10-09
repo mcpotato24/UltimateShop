@@ -305,7 +305,7 @@ public final class BuyMoreQuantity {
 
     /** Dynamic in stack size; name untouched, source list never mutated. */
     public static String stackLoreLine(int stackSize) {
-        return "<gray>x" + validStackSize(stackSize);
+        return "<!italic><gray>x" + validStackSize(stackSize) + "</gray>";
     }
 
     /** Appends the suffix to a copy; catalog/product data stays untouched. */

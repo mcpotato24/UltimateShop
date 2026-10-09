@@ -93,9 +93,9 @@ public class BuyMoreQuantityTest {
 
     @Test
     public void stackLoreLineIsDynamic() {
-        assertEquals("<gray>x64", BuyMoreQuantity.stackLoreLine(64));
-        assertEquals("<gray>x16", BuyMoreQuantity.stackLoreLine(16));
-        assertEquals("<gray>x64", BuyMoreQuantity.stackLoreLine(0));
+        assertEquals("<!italic><gray>x64</gray>", BuyMoreQuantity.stackLoreLine(64));
+        assertEquals("<!italic><gray>x16</gray>", BuyMoreQuantity.stackLoreLine(16));
+        assertEquals("<!italic><gray>x64</gray>", BuyMoreQuantity.stackLoreLine(0));
     }
 
     @Test
@@ -103,7 +103,7 @@ public class BuyMoreQuantityTest {
         List<String> source = new ArrayList<>(Arrays.asList("&fDirt", "&7Shop item"));
         List<String> result = BuyMoreQuantity.withStackLoreLine(source, 64);
         assertEquals(3, result.size());
-        assertEquals("<gray>x64", result.get(2));
+        assertEquals("<!italic><gray>x64</gray>", result.get(2));
         assertEquals(2, source.size());
         assertNotSame(source, result);
     }
@@ -112,7 +112,7 @@ public class BuyMoreQuantityTest {
     public void stackLoreAppendHandlesNullSource() {
         List<String> result = BuyMoreQuantity.withStackLoreLine(null, 64);
         assertEquals(1, result.size());
-        assertEquals("<gray>x64", result.get(0));
+        assertEquals("<!italic><gray>x64</gray>", result.get(0));
     }
 
     @Test

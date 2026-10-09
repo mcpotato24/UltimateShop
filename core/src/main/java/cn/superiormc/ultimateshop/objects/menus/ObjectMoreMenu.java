@@ -2,7 +2,6 @@ package cn.superiormc.ultimateshop.objects.menus;
 
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.objects.buttons.*;
-import cn.superiormc.ultimateshop.objects.buttons.subobjects.ObjectDisplayItem;
 import cn.superiormc.ultimateshop.objects.items.ThingType;
 import cn.superiormc.ultimateshop.objects.items.products.ObjectProducts;
 import cn.superiormc.ultimateshop.objects.items.products.ObjectSingleProduct;
@@ -204,7 +203,8 @@ public class ObjectMoreMenu extends ObjectMenu {
                 selected, getStackSize(), getMaximumSelectedAmount(), isStackMode());
     }
 
-    // Vanilla-only gate: the multiplier must never exponentiate bundle contents.
+    // Stack gate: the multiplier must never exponentiate bundle contents, so
+    // only a single static count-1 product qualifies, vanilla or CraftEngine.
     public boolean isStackProductEligible() {
         if (item == null) {
             return false;
@@ -215,21 +215,38 @@ public class ObjectMoreMenu extends ObjectMenu {
             return false;
         }
         ObjectSingleProduct single = new ArrayList<>(products.singleProducts).get(0);
-        if (single == null || single.type != ThingType.VANILLA_ITEM
-                || !single.isStatic() || single.singleSection == null) {
+        if (single == null || single.singleSection == null || !single.isStatic()) {
             return false;
         }
-        if (!BuyMoreQuantity.isPlainVanillaProductSection(single.singleSection)) {
-            return false;
+        if (single.type == ThingType.VANILLA_ITEM) {
+            if (!BuyMoreQuantity.isPlainVanillaProductSection(single.singleSection)) {
+                return false;
+            }
+            ConfigurationSection displaySection = resolveDisplaySection();
+            if (!BuyMoreQuantity.isPlainVanillaDisplaySection(displaySection)) {
+                return false;
+            }
+            if (displaySection != null && hasConditionalDisplay()) {
+                return false;
+            }
+            return true;
         }
-        ConfigurationSection displaySection = resolveDisplaySection();
-        if (!BuyMoreQuantity.isPlainVanillaDisplaySection(displaySection)) {
-            return false;
+        if (single.type == ThingType.HOOK_ITEM) {
+            if (!HookStackIdentity.isCraftEngineHookProductSection(single.singleSection)) {
+                return false;
+            }
+            ConfigurationSection displaySection = resolveDisplaySection();
+            String expectedPlugin = single.singleSection.getString("hook-plugin");
+            String expectedId = single.singleSection.getString("hook-item");
+            if (!HookStackIdentity.isCraftEngineHookDisplaySection(displaySection, expectedPlugin, expectedId)) {
+                return false;
+            }
+            if (displaySection != null && hasConditionalDisplay()) {
+                return false;
+            }
+            return true;
         }
-        if (displaySection != null && hasConditionalDisplay()) {
-            return false;
-        }
-        return true;
+        return false;
     }
 
     private ConfigurationSection resolveDisplaySection() {
@@ -265,32 +282,61 @@ public class ObjectMoreMenu extends ObjectMenu {
     }
 
     // Runtime gate reusing the displayed item only: no product resolution, so
-    // no trade side effects. Material equality is visual-only; metadata is
-    // never compared.
+    // no trade side effects. Vanilla compares material only (visual sanity,
+    // metadata never compared); hooks compare the stable provider ID only.
     public boolean isStackTradeEligible(Player player) {
         if (!isStackMode() || !isStackProductEligible() || player == null) {
             return false;
         }
         try {
-            ObjectDisplayItem displayObject = item.getDisplayItemObject();
-            if (displayObject == null) {
-                return false;
-            }
-            if (displayObject.getAmountPlaceholder(player) != 1) {
-                return false;
-            }
-            Material productMaterial = BuyMoreQuantity.resolveVanillaMaterial(
-                    new ArrayList<>(item.getReward().singleProducts).get(0).singleSection);
-            if (productMaterial == null || productMaterial.getMaxStackSize() <= 1) {
+            ObjectSingleProduct single =
+                    new ArrayList<>(item.getReward().singleProducts).get(0);
+            if (single == null || single.singleSection == null) {
                 return false;
             }
             ItemStack displayRaw = item.getDisplayItem(player);
             if (displayRaw == null || displayRaw.getType().isAir()) {
                 return false;
             }
-            return displayRaw.getType() == productMaterial;
+            boolean checkAmount = isCalculateAmountEnabled();
+            if (checkAmount && displayRaw.getAmount() != 1) {
+                return false;
+            }
+            if (single.type == ThingType.VANILLA_ITEM) {
+                Material productMaterial = BuyMoreQuantity.resolveVanillaMaterial(single.singleSection);
+                if (productMaterial == null || productMaterial.getMaxStackSize() <= 1) {
+                    return false;
+                }
+                return displayRaw.getType() == productMaterial;
+            }
+            if (single.type == ThingType.HOOK_ITEM) {
+                String expectedPlugin = single.singleSection.getString("hook-plugin");
+                String expectedId = single.singleSection.getString("hook-item");
+                if (!HookStackIdentity.CRAFTENGINE_PLUGIN.equals(expectedPlugin)
+                        || !HookStackIdentity.isValidCraftEngineHookId(expectedId)) {
+                    return false;
+                }
+                return HookStackIdentity.isHookDisplayStackEligible(
+                        expectedId, displayRaw, stack -> resolveHookItemId(expectedPlugin, stack), checkAmount);
+            }
+            return false;
         } catch (RuntimeException ignored) {
             return false;
+        }
+    }
+
+    String resolveHookItemId(String pluginName, ItemStack stack) {
+        return HookStackIdentity.resolveHookItemId(pluginName, stack);
+    }
+
+    private boolean isCalculateAmountEnabled() {
+        try {
+            if (ConfigManager.configManager == null) {
+                return true;
+            }
+            return ConfigManager.configManager.getBoolean("display-item.calculate-amount");
+        } catch (RuntimeException ignored) {
+            return true;
         }
     }
 }

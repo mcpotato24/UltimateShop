@@ -206,6 +206,49 @@ must be `1` (otherwise the multiplier would double-count via
 `stack-size`/`max-amount`, or a combination above the `9999` cap) disables
 stack mode and falls back to the ordinary menu explicitly.
 
+#### Custom Eligibility: CraftEngine Hook Products (CraftEngine Only)
+
+Vanilla rules above still apply unchanged. CraftEngine is the only accepted
+hook provider for native stacks; every other provider falls back to the
+ordinary menu:
+
+```yaml
+products:
+  1:
+    hook-plugin: CraftEngine
+    hook-item: 'crafteddelight;;onion'
+    amount: 1
+```
+
+* The product must be exactly **one** `HOOK_ITEM` with `hook-plugin:
+CraftEngine` (exact spelling), a canonical `hook-item` of the form
+`namespace;;id` where both sides match the vanilla key character rules
+(`[a-z0-9._-]+` and `[a-z0-9/._-]+`, never trimmed, so padded values
+reject), and an `amount` that is absent (default 1) or strict numeric `1`.
+No `material`, saved `item`, `hook-item-type`, matchers, economies,
+`custom-type`, `min-amount`/`max-amount`, custom `max-stack`, components,
+NBT, `change-item`, `plugin-enchants`, or disabled `give-item`/`take`.
+An unknown CraftEngine ID fails closed at runtime through the identity
+check below, never as a guessed vanilla item.
+* The display is either absent (show the first product itself) or an
+explicit same-hook display: identical `hook-plugin` plus identical
+`hook-item`, count 1, only cosmetic `name`/`lore` alongside — the display
+section allowlists exactly `hook-plugin`, `hook-item`, `amount`, `name`,
+`lore`, so food, tool, enchants, attributes, `custom-model-data`, `cmd`,
+`item-model`, and every other component override rejects even with a
+matching ID. No conditional display, and no conflicting keys.
+* At runtime one already-displayed raw stack is constructed per
+eligibility call and never a separate product build: it must not be air,
+its actual max stack must exceed 1, its amount must be 1 when
+`display-item.calculate-amount` is enabled, and the stable
+`HookManager.getHookItemID(plugin, displayStack)` result must exactly
+equal the configured product ID. A missing manager, unavailable plugin,
+missing ID, or mismatch returns `false` and the existing fallback opens
+the ordinary menu; pricing, limits, and transaction identity are untouched
+and the stack multiplier still applies exactly once.
+* Previews keep names plain and append one dynamic lore line,
+`<!italic><gray>x{stack-size}</gray>` (gray secondary text per STYLING).
+
 ### Same Shop/Item Shortcut Without Duplicate Shops
 
 Before this feature, selling fixed 64-bundles of a 16-natural item required a
