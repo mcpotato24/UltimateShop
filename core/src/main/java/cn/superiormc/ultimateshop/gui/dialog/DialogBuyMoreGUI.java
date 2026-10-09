@@ -1,6 +1,7 @@
 package cn.superiormc.ultimateshop.gui.dialog;
 
 import cn.superiormc.ultimateshop.gui.DialogGUI;
+import cn.superiormc.ultimateshop.gui.inv.BuyMoreGUI;
 import cn.superiormc.ultimateshop.managers.CacheManager;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
@@ -14,6 +15,17 @@ public class DialogBuyMoreGUI extends DialogGUI {
     public DialogBuyMoreGUI(Player player, ObjectItem item) {
         super(player);
         this.item = item;
+    }
+
+    @Override
+    public void openGUI(boolean reopen) {
+        if (item != null && BuyMoreGUI.shouldRedirectStackEntry(item.getBuyMoreMenu())) {
+            // Stack intent never uses the dialog number input, eligible or
+            // not: unit math here would silently mistrade stacks.
+            BuyMoreGUI.openStackOrFallback(player, item, item.getBuyMoreMenu());
+            return;
+        }
+        super.openGUI(reopen);
     }
 
     @Override

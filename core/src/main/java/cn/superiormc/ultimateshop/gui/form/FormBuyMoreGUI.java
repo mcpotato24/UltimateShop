@@ -1,6 +1,7 @@
 package cn.superiormc.ultimateshop.gui.form;
 
 import cn.superiormc.ultimateshop.gui.FormGUI;
+import cn.superiormc.ultimateshop.gui.inv.BuyMoreGUI;
 import cn.superiormc.ultimateshop.managers.CacheManager;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
@@ -18,6 +19,16 @@ public class FormBuyMoreGUI extends FormGUI {
         super(owner);
         this.item = item;
         constructGUI();
+    }
+
+    @Override
+    public void openGUI(boolean reopen) {
+        if (item != null && BuyMoreGUI.shouldRedirectStackEntry(item.getBuyMoreMenu())) {
+            // Stack intent never uses the form text input, eligible or not.
+            BuyMoreGUI.openStackOrFallback(player, item, item.getBuyMoreMenu());
+            return;
+        }
+        super.openGUI(reopen);
     }
 
     @Override

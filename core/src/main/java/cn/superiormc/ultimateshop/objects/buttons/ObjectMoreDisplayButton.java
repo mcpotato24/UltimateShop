@@ -1,13 +1,17 @@
 package cn.superiormc.ultimateshop.objects.buttons;
 
+import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.objects.buttons.subobjects.ObjectDisplayItem;
 import cn.superiormc.ultimateshop.objects.buttons.subobjects.ObjectDisplayItemStack;
+import cn.superiormc.ultimateshop.objects.menus.BuyMoreQuantity;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.List;
 
 public class ObjectMoreDisplayButton extends AbstractButton {
 
@@ -56,5 +60,51 @@ public class ObjectMoreDisplayButton extends AbstractButton {
         }
         tempVal1.setAmount(Math.min(displayAmount, maxStack));
         return new ObjectDisplayItemStack(tempVal1);
+    }
+
+    // Stack preview: icons count selected stacks off a clone, name kept, only
+    // the x{size} lore appended.
+    public ObjectDisplayItemStack getDisplayItem(Player player, int selected, boolean stackMode, int stackSize) {
+        if (!stackMode) {
+            return getDisplayItem(player, selected);
+        }
+        ItemStack rawDisplay = item.getDisplayItem(player);
+        if (rawDisplay == null) {
+            return ObjectDisplayItemStack.getAir();
+        }
+        rawDisplay = rawDisplay.clone();
+        int validStackSize = BuyMoreQuantity.validStackSize(stackSize);
+        int maxStack;
+        if (ConfigManager.configManager.getBoolean("menu.buy-more-menu.display-item-max-stack") &&
+        CommonUtil.getMinorVersion(20, 5)) {
+            ItemMeta meta = rawDisplay.getItemMeta();
+            if (meta != null) {
+                meta.setMaxStackSize(99);
+            }
+            rawDisplay.setItemMeta(meta);
+            maxStack = 99;
+        } else {
+            maxStack = rawDisplay.getMaxStackSize();
+        }
+        if (maxStack < 1) {
+            maxStack = 1;
+        }
+        int displayAmount = Math.max(selected, 1) - (slotIndex * maxStack);
+        if (displayAmount <= 0) {
+            if (slotIndex > 0 && paddingItem != null) {
+                return paddingItem.getDisplayItem(player);
+            }
+            return ObjectDisplayItemStack.getAir();
+        }
+        rawDisplay.setAmount(Math.min(displayAmount, maxStack));
+        ItemMeta loreMeta = rawDisplay.getItemMeta();
+        if (loreMeta != null) {
+            List<String> updatedLore = BuyMoreQuantity.withStackLoreLine(
+                    UltimateShop.methodUtil.getItemLore(loreMeta),
+                    validStackSize);
+            UltimateShop.methodUtil.setItemLore(loreMeta, updatedLore, player);
+            rawDisplay.setItemMeta(loreMeta);
+        }
+        return new ObjectDisplayItemStack(rawDisplay);
     }
 }
