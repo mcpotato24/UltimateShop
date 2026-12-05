@@ -5,6 +5,7 @@ import cn.superiormc.ultimateshop.gui.DialogGUI;
 import cn.superiormc.ultimateshop.gui.inv.SearchGUI;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
+import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
 import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
@@ -42,31 +43,40 @@ public class DialogSearchGUI extends DialogGUI {
 
     @Override
     public void constructGUI() {
+        dialog = null;
         if (!bypass && !menu.getCondition().getAllBoolean(new ObjectThingRun(player))) {
             LanguageManager.languageManager.sendStringText(player, "menu-condition-not-meet", "menu", menu.getName());
             return;
         }
         DialogView.Builder builder = DialogView.builder(CommonUtil.parseLang(player, menu.getString("title", "")));
-        String content = menu.getString("dialog.content", null);
+        builder.keepOpenAfterAction(true);
+        String content = ConfigManager.configManager.getMenuContent(menu.getConfig(), "dialog");
         if (content != null && !content.isEmpty()) {
             builder.body(content);
         }
         builder.buttonWidth(menu.getInt("dialog.button-width", 150));
         builder.columns(menu.getInt("dialog.columns", 2));
-        String dialogLayout = menu.getString("dialog.layout", "multi-action");
+        String dialogLayout = menu.getDialogLayout();
         boolean itemActionLayout = DialogView.Layout.fromConfig(dialogLayout) == DialogView.Layout.ITEM_ACTION_LIST;
         builder.layout(dialogLayout);
-        builder.input(DialogInput.text("keyword", getDialogText("search.input"), searchKeywords));
-        builder.action(DialogAction.of("search", getDialogText("search.buttons.search"), response ->
-                submitSearch(response.getText("keyword") == null ? "" : response.getText("keyword"))));
+        builder.input(DialogInput.text("keyword", ConfigManager.configManager.getMenuRendererText(
+            getMenu() == null ? null : getMenu().getConfig(),
+            player, "dialog", "search.input", ""), searchKeywords));
+        builder.action(DialogAction.of("search", ConfigManager.configManager.getMenuRendererText(
+            getMenu() == null ? null : getMenu().getConfig(),
+            player, "dialog", "search.buttons.search", ""), response ->
+            submitSearch(response.getText("keyword") == null ? "" : response.getText("keyword"))));
         if (!searchKeywords.trim().isEmpty()) {
             addResults(builder, itemActionLayout);
         }
-        for (Map.Entry<Integer, AbstractButton> entry : menu.getMenu(MenuSender.of(player)).entrySet()) {
+        for (Map.Entry<Integer, AbstractButton> entry : menu.getMenu(MenuSender.of(player, MenuSender.dialogPresentation(menu.getDialogLayout()))).entrySet()) {
             AbstractButton button = entry.getValue();
             ObjectDisplayItemStack display = button.getDisplayItem(player, 1);
-            DialogAction action = display.parseToDialogButton("slot_" + entry.getKey(),
-                    response -> button.clickEvent(ClickType.LEFT, player));
+            DialogAction action = display.parseToDialogButton("slot_" + entry.getKey(), button.getShowSprite(),
+                    response -> {
+                        closeGUI();
+                        button.clickEvent(ClickType.LEFT, player);
+                    });
             if (action != null) {
                 if (button.hasCloseAction()) {
                     builder.action(action);
@@ -103,7 +113,7 @@ public class DialogSearchGUI extends DialogGUI {
             ObjectDisplayItemStack display = result.getDisplayItem(player, 1);
             ObjectItem item = matched.get(i);
             DialogProductTooltip.applyProductLore(player, menu, display);
-            DialogAction action = display.parseToDialogButton("result_" + i,
+            DialogAction action = display.parseToDialogButton("result_" + i, result.getItem().getShowSprite(),
                     response -> DialogProductRouter.openProduct(player, menu, item));
             if (action != null) {
                 if (itemActionLayout) {
@@ -112,6 +122,14 @@ public class DialogSearchGUI extends DialogGUI {
                     builder.action(action);
                 }
             }
+        }
+    }
+
+    @Override
+    public void updateGUI() {
+        openGUI(true, false);
+        if (dialog == null && MenuStatusManager.menuStatusManager.getOpeningGUI(player) == this) {
+            closeGUI();
         }
     }
 

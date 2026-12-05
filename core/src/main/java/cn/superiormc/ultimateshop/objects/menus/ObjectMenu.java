@@ -4,16 +4,16 @@ import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.gui.inv.CommonGUI;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.DynamicCommandManager;
+import cn.superiormc.ultimateshop.managers.ErrorManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
-import cn.superiormc.ultimateshop.objects.ObjectShop;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
 import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectButton;
-import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
 import cn.superiormc.ultimateshop.objects.items.ObjectAction;
 import cn.superiormc.ultimateshop.objects.items.ObjectCondition;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
 import cn.superiormc.ultimateshop.utils.TextUtil;
+
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.configuration.ConfigurationSection;
@@ -21,22 +21,31 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.io.File;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.BiConsumer;
 
 public class ObjectMenu {
 
-    public static final String COMMON_MENU_FOLDER = "menus";
+    public static final String COMMON_MENU_FOLDER = "menus/common_menus";
 
-    public static final String SHOP_MENU_TEMPLATE_FOLDER = "shop_menu_templates";
+    public static final String SHOP_MENU_TEMPLATE_FOLDER = "menus/shop_menu_templates";
 
-    public static final String BUY_MORE_MENU_FOLDER = "buy_more_menus";
+    public static final String BUY_MORE_MENU_FOLDER = "menus/buy_more_menus";
 
-    public static final String FAVOURITE_MENU_FOLDER = "favourite_menus";
+    public static final String FAVOURITE_MENU_FOLDER = "menus/favourite_menus";
 
-    public static final String SEARCH_MENU_FOLDER = "search_menus";
+    public static final String SEARCH_MENU_FOLDER = "menus/search_menus";
 
-    public static final String ITEM_SELL_MENU_FOLDER = "item_sell_menus";
+    public static final String ITEM_SELL_MENU_FOLDER = "menus/item_sell_menus";
 
     public MenuType type;
 
@@ -46,11 +55,7 @@ public class ObjectMenu {
 
     public String fileName;
 
-    private final boolean hasMenuFile;
-
-    private String menuFolder = COMMON_MENU_FOLDER;
-
-    private ObjectShop shop = null;
+    private final String menuFolder;
 
     private ObjectCondition condition;
 
@@ -70,55 +75,12 @@ public class ObjectMenu {
 
     private boolean dynamicLayout;
 
-    public ObjectMenu(String fileName, ObjectShop shop) {
-        this.fileName = fileName;
-        this.shop = shop;
-        this.type = MenuType.Shop;
-        this.hasMenuFile = true;
-        this.menuFolder = SHOP_MENU_TEMPLATE_FOLDER;
-        initMenu();
-        initButtons();
-    }
-
-    public ObjectMenu(ObjectShop shop) {
-        this.fileName = shop.getShopName();
-        this.shop = shop;
-        this.type = MenuType.Shop;
-        this.hasMenuFile = false;
-        initMenu();
-        initButtons();
-    }
-
-    public ObjectMenu(String fileName, ObjectItem item) {
-        this.fileName = fileName;
-        this.shop = item.getShopObject();
-        this.type = MenuType.More;
-        this.hasMenuFile = true;
-        this.menuFolder = BUY_MORE_MENU_FOLDER;
-        initMenu();
-        initButtons();
-    }
-
     public ObjectMenu(String fileName) {
         this(fileName, COMMON_MENU_FOLDER);
     }
 
-    protected ObjectMenu(String fileName, String menuFolder) {
-        this.fileName = fileName;
-        this.type = MenuType.Common;
-        this.hasMenuFile = true;
-        this.menuFolder = menuFolder;
-        initMenu();
-        initButtons();
-        if (!UltimateShop.freeVersion) {
-            initCustomCommand();
-        }
-    }
-
     public ObjectMenu(String fileName, ConfigurationSection menuConfigs) {
-        this.fileName = fileName;
-        this.type = MenuType.Common;
-        this.hasMenuFile = false;
+        this(fileName, null, MenuType.Common);
         this.menuConfigs = menuConfigs;
         initMenu();
         initButtons();
@@ -127,40 +89,26 @@ public class ObjectMenu {
         }
     }
 
+    protected ObjectMenu(String fileName, String menuFolder, MenuType type) {
+        this.fileName = fileName;
+        this.menuFolder = menuFolder;
+        this.type = type;
+    }
+
+    protected ObjectMenu(String fileName, String menuFolder) {
+        this(fileName, menuFolder, MenuType.Common);
+        initMenu();
+        initButtons();
+        if (!UltimateShop.freeVersion) {
+            initCustomCommand();
+        }
+    }
+
+    protected void applyMenuOverrides() {
+    }
+
     public MenuType getType() {
         return type;
-    }
-
-    private void applyShopMenuOverrides() {
-        if (shop == null) {
-            return;
-        }
-
-        ConfigurationSection overrideSection = shop.getConfig().getConfigurationSection("settings.menu-settings");
-        if (overrideSection == null) {
-            return;
-        }
-
-        if (menuConfigs == null) {
-            menuConfigs = new YamlConfiguration();
-        }
-
-        mergeSection(menuConfigs, overrideSection);
-    }
-
-    private void mergeSection(ConfigurationSection target, ConfigurationSection source) {
-        for (String key : source.getKeys(false)) {
-            Object value = source.get(key);
-            if (value instanceof ConfigurationSection sourceSection) {
-                ConfigurationSection targetSection = target.getConfigurationSection(key);
-                if (targetSection == null) {
-                    targetSection = target.createSection(key);
-                }
-                mergeSection(targetSection, sourceSection);
-            } else {
-                target.set(key, value);
-            }
-        }
     }
 
     public void initMenu() {
@@ -170,11 +118,11 @@ public class ObjectMenu {
             notCommonMenuNames.add(fileName);
         }
 
-        if (hasMenuFile) {
+        if (menuFolder != null) {
             File file = findMenuFile(menuFolder);
-            if (!file.exists()){
-                TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §cError: We can not found your menu file: " +
-                        menuFolder + "/" + fileName + ".yml!");
+            if (!file.exists()) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: We can not found your menu file: " +
+                    menuFolder + "/" + fileName + ".yml!");
             } else {
                 if (type == MenuType.Common) {
                     TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fLoaded menu: " + fileName + ".yml!");
@@ -182,32 +130,32 @@ public class ObjectMenu {
                 this.menuConfigs = YamlConfiguration.loadConfiguration(file);
             }
         }
-        applyShopMenuOverrides();
+        applyMenuOverrides();
+        if (menuConfigs != null && supportsGraphicalRenderer("arcmenu")) {
+            ConfigManager.configManager.applyMenuUI(menuConfigs, supportsGraphicalRenderer("ore"));
+        }
         if (menuConfigs == null) {
             this.condition = new ObjectCondition();
             this.openAction = new ObjectAction();
             this.closeAction = new ObjectAction();
-            this.useGeyser = true;
+            this.useGeyser = supportsForms();
             this.useDialog = false;
             return;
-        } else if (shop != null) {
-            this.condition = new ObjectCondition(menuConfigs.getConfigurationSection("conditions"));
-            this.openAction = new ObjectAction(menuConfigs.getConfigurationSection("open-actions"), shop);
-            this.closeAction = new ObjectAction(menuConfigs.getConfigurationSection("close-actions"));
-            this.useGeyser = true;
-        } else {
-            this.condition = new ObjectCondition(menuConfigs.getConfigurationSection("conditions"), shop);
-            this.openAction = new ObjectAction(menuConfigs.getConfigurationSection("open-actions"));
-            this.closeAction = new ObjectAction(menuConfigs.getConfigurationSection("close-actions"));
-            this.useGeyser = menuConfigs.getBoolean("bedrock.enabled", true);
         }
-        if (UltimateShop.freeVersion || !UltimateShop.methodUtil.methodID().equals("paper") || !CommonUtil.getMinorVersion(21, 9) ||
-                !ConfigManager.configManager.getBoolean("menu.dialog.enabled")) {
-            this.useDialog = false;
-        } else {
-            this.useDialog = menuConfigs.getBoolean("dialog.enabled", true);
-        }
+        this.condition = new ObjectCondition(menuConfigs.getConfigurationSection("conditions"));
+        this.openAction = createOpenAction(menuConfigs.getConfigurationSection("open-actions"));
+        this.closeAction = new ObjectAction(menuConfigs.getConfigurationSection("close-actions"));
+        this.useGeyser = supportsForms() && !UltimateShop.freeVersion
+            && ConfigManager.configManager.getMenuUIMode(menuConfigs, "bedrock").equals("form");
+        this.useDialog = !isInventoryOnly() && !UltimateShop.freeVersion
+            && UltimateShop.methodUtil.methodID().equals("paper")
+            && CommonUtil.getMinorVersion(21, 9)
+            && ConfigManager.configManager.isMenuDialogEnabled(menuConfigs);
         this.dynamicLayout = menuConfigs.getBoolean("dynamic-layout", false) && !UltimateShop.freeVersion;
+    }
+
+    protected ObjectAction createOpenAction(ConfigurationSection section) {
+        return new ObjectAction(section);
     }
 
     private File findMenuFile(String folderName) {
@@ -217,7 +165,6 @@ public class ObjectMenu {
             return file;
         }
 
-        // Compatibility for installations created before menu configs were split into dedicated folders.
         return findMenuFile(new File(UltimateShop.instance.getDataFolder(), COMMON_MENU_FOLDER));
     }
 
@@ -234,24 +181,6 @@ public class ObjectMenu {
         return directFile;
     }
 
-    private void buildShopItems(MenuSender menuSender, Map<Integer, AbstractButton> target) {
-        if (menuConfigs == null) {
-            return;
-        }
-
-        parseLayout(menuConfigs.getStringList("layout"), (slot, rawId) -> {
-            String id = rawId;
-            if (!menuSender.isStatic()) {
-                id = TextUtil.withPAPI(id, menuSender.getPlayer());
-            }
-
-            AbstractButton button = getButtonByLayoutId(id, menuSender, true);
-            if (button != null) {
-                target.put(slot, button);
-            }
-        });
-    }
-
     public void initButtons() {
         if (menuConfigs == null) {
             return;
@@ -260,51 +189,45 @@ public class ObjectMenu {
         ConfigurationSection tempVal1 = menuConfigs.getConfigurationSection("buttons");
         if (tempVal1 != null) {
             for (String button : tempVal1.getKeys(false)) {
-                if (shop == null) {
-                    buttonItems.put(button, new ObjectButton(tempVal1.getConfigurationSection(button)));
-                } else {
-                    buttonItems.put(button, new ObjectButton(tempVal1.getConfigurationSection(button), shop));
-                }
+                buttonItems.put(button, createButton(tempVal1.getConfigurationSection(button)));
             }
         }
 
         if (!dynamicLayout) {
-            if (type == MenuType.Shop) {
-                buildShopItems(MenuSender.empty, menuItems);
-            } else {
-                buildButtonItems(MenuSender.empty, menuItems);
-            }
+            buildLayout(MenuSender.empty, menuItems);
         }
     }
 
-    private void buildButtonItems(MenuSender menuSender, Map<Integer, AbstractButton> target) {
+    protected ObjectButton createButton(ConfigurationSection section) {
+        return new ObjectButton(section);
+    }
+
+    private void buildLayout(MenuSender menuSender, Map<Integer, AbstractButton> target) {
         parseLayout(menuConfigs.getStringList("layout"), (slot, rawId) -> {
             String id = rawId;
-            if (!menuSender.isStatic()) {
+            if (dynamicLayout && !menuSender.isStatic()) {
                 id = TextUtil.withPAPI(id, menuSender.getPlayer());
             }
 
-            AbstractButton buttonObj = getButtonByLayoutId(id, menuSender, false);
+            AbstractButton buttonObj = getButtonByLayoutId(id, slot, menuSender);
             if (buttonObj != null) {
-                target.putIfAbsent(slot, buttonObj);
+                target.put(slot, buttonObj);
             }
         });
     }
 
-
-
-    private AbstractButton getButtonByLayoutId(String id, MenuSender menuSender, boolean includeShopItems) {
+    private AbstractButton getButtonByLayoutId(String id, int slot, MenuSender menuSender) {
         if (id == null || id.isEmpty()) {
             return null;
         }
 
         if (!id.contains("||")) {
-            return getSingleButtonById(id, menuSender, includeShopItems);
+            return getSingleButtonById(id, slot, menuSender);
         }
 
         String[] candidates = id.split("\\|\\|");
         for (String candidate : candidates) {
-            AbstractButton button = getSingleButtonById(candidate.trim(), menuSender, includeShopItems);
+            AbstractButton button = getSingleButtonById(candidate.trim(), slot, menuSender);
             if (button != null) {
                 return button;
             }
@@ -312,35 +235,20 @@ public class ObjectMenu {
         return null;
     }
 
-    private AbstractButton getSingleButtonById(String id, MenuSender menuSender, boolean includeShopItems) {
+    protected AbstractButton getSingleButtonById(String id, int slot, MenuSender menuSender) {
         if (id == null || id.isEmpty()) {
             return null;
         }
 
-        if (includeShopItems && shop != null) {
-            if (!UltimateShop.freeVersion) {
-                AbstractButton copyItem = shop.getCopyItem(id);
-                if (copyItem != null && copyItem.canDisplay(menuSender)) {
-                    return copyItem;
-                }
-            }
-
-            AbstractButton button = shop.getButton(id);
-            if (button != null && button.canDisplay(menuSender)) {
-                return button;
-            }
-
-            AbstractButton product = shop.getProduct(id);
-            if (product != null && product.canDisplay(menuSender)) {
-                return product;
-            }
-        }
-
         AbstractButton buttonObj = buttonItems.get(id);
-        if (buttonObj != null && buttonObj.canDisplay(menuSender)) {
+        if (canDisplayLayoutButton(buttonObj, menuSender)) {
             return buttonObj;
         }
         return null;
+    }
+
+    protected boolean canDisplayLayoutButton(AbstractButton button, MenuSender sender) {
+        return button != null && button.isVisibleInMenu(sender.getPresentation()) && button.canDisplay(sender);
     }
 
     private void initCustomCommand() {
@@ -379,18 +287,113 @@ public class ObjectMenu {
     }
 
     public Map<Integer, AbstractButton> getMenu(MenuSender menuSender) {
-        if (!dynamicLayout) {
+        MenuSender effectiveSender = menuSender == null ? MenuSender.empty : menuSender;
+        boolean typeVisibility = effectiveSender.getPresentation() != null && hasMenuVisibilitySettings();
+        if (!dynamicLayout && !typeVisibility) {
             return new TreeMap<>(menuItems);
         }
+        Map<Integer, AbstractButton> result = new TreeMap<>();
+        buildLayout(effectiveSender, result);
+        return result;
+    }
 
-        MenuSender effectiveSender = menuSender == null ? MenuSender.empty : menuSender;
-        Map<Integer, AbstractButton> result = new TreeMap<>(menuItems);
-        if (type == MenuType.Shop) {
-            buildShopItems(effectiveSender, result);
-        } else {
-            buildButtonItems(effectiveSender, result);
+    public Map<Integer, AbstractButton> getUiMenu(MenuSender sender) {
+        Map<Integer, AbstractButton> result = getMenu(sender);
+        int key = 10000;
+        List<AbstractButton> candidates = getUiCandidates();
+        for (AbstractButton button : candidates) {
+            int candidateKey = key++;
+            if (!result.containsValue(button) && canDisplayUiCandidate(button, sender)) {
+                result.put(candidateKey, button);
+            }
         }
         return result;
+    }
+
+    public Map<Integer, List<AbstractButton>> getPossibleUiButtons(String presentation) {
+        Map<Integer, List<AbstractButton>> result = getPossibleMenuButtons(presentation);
+        Set<AbstractButton> present = new HashSet<>();
+        result.values().forEach(present::addAll);
+        int key = 10000;
+        for (AbstractButton button : getUiCandidates()) {
+            int candidateKey = key++;
+            if (!present.contains(button) && button.isVisibleInMenu(presentation)) {
+                result.put(candidateKey, List.of(button));
+            }
+        }
+        return result;
+    }
+
+    protected boolean canDisplayUiCandidate(AbstractButton button, MenuSender sender) {
+        return canDisplayLayoutButton(button, sender);
+    }
+
+    protected List<AbstractButton> getUiCandidates() {
+        List<AbstractButton> result = new ArrayList<>();
+        for (String id : new TreeSet<>(buttonItems.keySet())) {
+            AbstractButton button = buttonItems.get(id);
+            if (button.getButtonConfig() != null && button.getButtonConfig().contains("ui.placement")) {
+                result.add(button);
+            }
+        }
+        return result;
+    }
+
+    public Map<Integer, List<AbstractButton>> getPossibleMenuButtons(String presentation) {
+        Map<Integer, List<AbstractButton>> result = new TreeMap<>();
+        MenuSender sender = MenuSender.of(null, presentation);
+        parseLayout(menuConfigs.getStringList("layout"), (slot, rawId) -> {
+            Set<AbstractButton> candidates = new LinkedHashSet<>();
+            if (dynamicLayout && rawId.contains("%")) {
+                collectDynamicLayoutCandidates(candidates);
+            } else {
+                for (String id : rawId.split("\\|\\|")) {
+                    AbstractButton button = getSingleButtonById(id.trim(), slot, sender);
+                    if (button != null) {
+                        candidates.add(button);
+                        ConfigurationSection config = button.getButtonConfig();
+                        if (config == null || !config.isConfigurationSection("display-conditions")
+                            || config.getConfigurationSection("display-conditions").getKeys(false).isEmpty()) {
+                            break;
+                        }
+                    }
+                }
+            }
+            candidates.removeIf(button -> !button.isVisibleInMenu(presentation));
+            if (!candidates.isEmpty()) {
+                result.put(slot, new ArrayList<>(candidates));
+            }
+        });
+        return result;
+    }
+
+    protected void collectDynamicLayoutCandidates(Set<AbstractButton> candidates) {
+        candidates.addAll(buttonItems.values());
+    }
+
+    public Map<Integer, AbstractButton> getShopEntryButtons(MenuSender sender) {
+        return getNavigationButtons(sender, false);
+    }
+
+    public Map<Integer, AbstractButton> getMenuNavigationButtons(MenuSender sender) {
+        return getNavigationButtons(sender, true);
+    }
+
+    private Map<Integer, AbstractButton> getNavigationButtons(MenuSender sender, boolean includeCommonMenus) {
+        Map<Integer, AbstractButton> result = getMenu(sender);
+        String presentation = "arcmenu".equals(sender.getPresentation()) ? "arcmenu" : "dialog";
+        result.entrySet().removeIf(entry -> {
+            AbstractButton button = entry.getValue();
+            return !(includeCommonMenus ? button.hasMenuNavigationAction() : button.hasShopMenuAction())
+                || (includeCommonMenus && button.hasCloseAction()) || !button.canDisplay(sender)
+                || !button.isVisibleInMenu(presentation);
+        });
+        return result;
+    }
+
+    protected boolean hasMenuVisibilitySettings() {
+        return buttonItems.values().stream().anyMatch(button -> button.getButtonConfig() != null
+            && button.getButtonConfig().contains("menu-visibility"));
     }
 
     public ObjectCondition getCondition() {
@@ -423,6 +426,31 @@ public class ObjectMenu {
 
     public boolean isUseDialog() {
         return useDialog;
+    }
+
+    public boolean isUseDialog(Player player) {
+        return useDialog && (ConfigManager.configManager.getForcedMenuUIMode().isEmpty()
+            || !CommonUtil.isBedrockPlayer(player));
+    }
+
+    protected boolean isInventoryOnly() {
+        return false;
+    }
+
+    protected boolean supportsForms() {
+        return !isInventoryOnly();
+    }
+
+    public boolean supportsGraphicalRenderer(String renderer) {
+        return !isInventoryOnly() && ("arcmenu".equals(renderer) || "ore".equals(renderer));
+    }
+
+    public String getDialogLayout() {
+        String layout = ConfigManager.configManager.getDialogLayout(menuConfigs);
+        if ("ore".equalsIgnoreCase(layout) && !supportsGraphicalRenderer("ore")) {
+            return "multi-action";
+        }
+        return layout;
     }
 
     public boolean isDynamicLayout() {

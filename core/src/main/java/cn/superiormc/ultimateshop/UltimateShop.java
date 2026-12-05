@@ -1,11 +1,15 @@
 package cn.superiormc.ultimateshop;
 
-import cn.superiormc.ultimateshop.managers.*;
-import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.database.DatabaseExecutor;
+import cn.superiormc.ultimateshop.gui.arc.ArcMenuBridge;
+import cn.superiormc.ultimateshop.managers.*;
 import cn.superiormc.ultimateshop.objects.caches.RandomPlaceholderResetTaskPool;
 import cn.superiormc.ultimateshop.objects.caches.ResetTaskPool;
-import cn.superiormc.ultimateshop.utils.*;
+import cn.superiormc.ultimateshop.utils.CommonUtil;
+import cn.superiormc.ultimateshop.utils.PacketInventoryUtil;
+import cn.superiormc.ultimateshop.utils.SpecialMethodUtil;
+import cn.superiormc.ultimateshop.utils.TextUtil;
+
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -76,6 +80,8 @@ public final class UltimateShop extends JavaPlugin {
         new ConditionManager();
         new DynamicCommandManager();
         new ConfigManager();
+        new PriceModifierManager();
+        new MinecraftResourceManager();
         new HookManager();
         new ItemManager();
         new LanguageManager();
@@ -84,17 +90,12 @@ public final class UltimateShop extends JavaPlugin {
         new CacheManager();
         new CommandManager();
         new MenuStatusManager();
+        new ArcMenuBridge();
         if (!UltimateShop.freeVersion && !UltimateShop.isFolia) {
             new SellChestManager();
         }
         new ListenerManager();
         new TaskManager();
-        if (LocateManager.enableThis()) {
-            new LocateManager();
-        }
-        if (ItemMaterialManager.enableThis()) {
-            new ItemMaterialManager();
-        }
         if (BungeeCordManager.enableThis()) {
             new BungeeCordManager();
         }
@@ -105,6 +106,7 @@ public final class UltimateShop extends JavaPlugin {
             TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fDynamic title enabled. Hooking into packetevents...");
         }
         new LicenseManager();
+        new DialogPackManager();
         AbstractManager.initializeManagers();
         metrics = new Metrics(UltimateShop.instance, 20783);
         TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fYour server version is: " + yearVersion + "." + majorVersion + "." + minorVersion + "!");

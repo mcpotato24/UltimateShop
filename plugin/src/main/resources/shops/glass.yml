@@ -7,7 +7,7 @@ settings:
   allow-favourite: true
 
 items:
-  A:
+  red_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -16,17 +16,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  B:
+  orange_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -35,17 +35,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  C:
+  yellow_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -54,17 +54,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  D:
+  lime_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -73,17 +73,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  E:
+  green_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -92,17 +92,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  F:
+  light_blue_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -111,17 +111,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  G:
+  cyan_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -130,17 +130,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  H:
+  blue_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -149,17 +149,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  I:
+  purple_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -168,17 +168,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  J:
+  magenta_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -187,17 +187,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  K:
+  pink_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -206,17 +206,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  L:
+  brown_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -225,17 +225,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  M:
+  black_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -244,17 +244,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  N:
+  gray_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -263,17 +263,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  O:
+  light_gray_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -282,17 +282,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  P:
+  white_stained_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -301,17 +301,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
-  Q:
+  tinted_glass:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -320,13 +320,13 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '4.8'
         placeholder: '{amount}$'
         start-apply: 0

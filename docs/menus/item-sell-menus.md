@@ -1,28 +1,28 @@
-# 💰Item Sell Menus
+﻿# 💰Item Sell Menus
 
-Item sell menus let players place item stacks into configured slots, preview their adjusted sell price, and confirm the sale with one button. Files are stored in `/item_sell_menus/` and can be opened with `/shop menu <menuName>`.
+Item Sell menus accept physical items, preview the total payout, and wait for explicit confirmation. Closing without confirming returns all items; if you want items sold automatically on close, use the [Sell All Menu](sell-all-menu.md).
 
-The default example is `item_sell_menus/item-sell.yml`.
+Files live in `menus/item_sell_menus/` (auto-detected by folder) and the built-in menu opens via `/shop menu item-sell` or `open_menu`. Legacy files in `common_menus` can declare `menu-type: item-sell` (alias `item_sell`) at the root.
 
-## Menu structure
+<a id="example"></a>
+
+## Create an Item Deposit Menu
+
+Save as `menus/item_sell_menus/my-sell.yml`, reload, and run `/shop menu my-sell`:
 
 ```yaml
-menu-type: item-sell
 title: 'Sell Items'
 size: 54
 max-sell-amount: -1
-
 layout:
   - '000000000'
   - '0IIIIIII0'
   - '0IIIIIII0'
   - '0IIIIIII0'
   - '000000000'
-  - '00B0C0X00'
-
+  - '0000C0X00'
 input-item: 'I'
 confirm-item: 'C'
-
 confirm-button:
   display-item:
     material: EMERALD
@@ -30,26 +30,63 @@ confirm-button:
     lore:
       - '&7Price: &f{price}'
       - '&7Original price: &f{original-price}'
-      - '&7Final multiplier: &fx{multiplier}'
+      - '&7Multiplier: &fx{multiplier}'
       - '&7Sellable items: &f{item-amount}'
       - '&7Unsellable items: &f{unsellable-amount}'
-      - '&aClick to sell.'
+buttons:
+  X:
+    display-item:
+      material: BARRIER
+      name: '&cClose'
+    actions:
+      1:
+        type: close
 ```
 
-`input-item` is the layout marker for slots that accept player items. `confirm-item` is the marker for the confirmation button. `max-sell-amount` limits the total number of product trade units sold by one confirmation across all input slots; `-1` means unlimited. Unsold or unsupported items remain in the menu and are returned when it closes.
+`I` marks item deposit slots and `C` marks the confirm button; undefined `0` slots stay empty and do not accept items.
 
-The confirmation display supports these placeholders:
+## Configuration Reference
 
-* `{price}`: final price after the global sell multiplier and item-aware modifiers
-* `{original-price}`: product sell price before multipliers
-* `{multiplier}`: combined final sell multiplier
-* `{item-amount}`: amount that can currently be sold
-* `{unsellable-amount}`: amount that cannot currently be sold
+| Key | Purpose |
+| --- | --- |
+| `input-item` | Primary input symbol (default `'I'`) |
+| `input-items` | Additional input symbols (merged with `input-item`) |
+| `confirm-item` | Confirm symbol (default `'C'`; may occupy multiple slots) |
+| `confirm-button.display-item` | Confirm button icon, name, and lore |
+| `max-sell-amount` | Max combined trade units sold per confirmation (`-1` for unlimited) |
 
-The transaction still uses the normal product sell flow, including sell conditions, player/server limits, actions, events, logging, and the global sell multiplier. An item sell menu does not have its own modifier configuration.
+Supports standard title, layout, `buttons`, open conditions, and lifecycle actions; multi-character IDs follow [Layout & Buttons](layout-and-buttons.md). Note the confirm key is `confirm-button`, distinct from `confirm-items` in Buy More menus.
 
-Products with `price-modifier: true` can only be sold through an item sell menu. Enable `sell.price-modifier.item-sell-menu.enabled` and set `sell.price-modifier.item-sell-menu.menu` to choose that menu.
+## Price Preview and Confirmation
 
-Choosing `sell` or `sell-all` for one of these products opens the configured item sell menu. Buy, amount-selection, and custom click actions keep their normal behavior. Bedrock forms and dialog shop lists open the product information view first so that buy and sell remain separate choices.
+| Confirm Button Placeholder | Meaning |
+| --- | --- |
+| `{price}` | Final payout after sell multipliers and item-based price modifiers |
+| `{original-price}` | Payout before those multipliers/modifiers |
+| `{multiplier}` | Combined effective multiplier |
+| `{item-amount}` | Sellable item count |
+| `{unsellable-amount}` | Unsellable item count |
 
-See [Price Modifier](../shops/price-modifier.md) for modifier types, formulas, validation, calculation precision, and the developer API.
+The preview updates live as items are added or removed. Confirming runs the full product sell flow (conditions, limits, events, actions, and transaction logs), and any unsold items remain in their slots and return on close (GUI icons are never treated as player items).
+
+`max-sell-amount` caps only the combined units per confirmation in this menu—it never overrides product stock, conditions, or other sell limits.
+
+## Route Products That Inspect Actual Items Here
+
+Products using `price-modifier: true` must inspect the physical items being sold, so configure their target Item Sell menu in `config.yml`:
+
+```yaml
+sell:
+  price-modifier:
+    item-sell-menu:
+      enabled: true
+      menu: item-sell
+```
+
+`sell` and `sell-all` on those products route to the configured menu (the target ID must exist). In Form/Dialog, players still see product info first and choose Buy or Sell; choosing Sell opens the physical Inventory menu for deposit and confirmation.
+
+## Presentation Support
+
+To support physical item deposits, Item Sell menus always use **Inventory UI** for all clients—never Form, Dialog, Ore, or ArcMenu—and do not inherit graphical `menu.ui` (even when `menu.force-ui` is enabled).
+
+[Price Modifier](../shops/price-modifier.md) · [Sell Multiplier](../shops/sell-multiplier-premium.md) · [Inventory UI](inventory-ui.md)

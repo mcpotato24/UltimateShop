@@ -5,20 +5,30 @@ import cn.superiormc.ultimateshop.managers.CacheManager;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
 import cn.superiormc.ultimateshop.managers.MenuStatusManager;
+import cn.superiormc.ultimateshop.managers.PriceModifierManager;
 import cn.superiormc.ultimateshop.methods.Product.BuyProductMethod;
 import cn.superiormc.ultimateshop.methods.Product.SellProductMethod;
 import cn.superiormc.ultimateshop.methods.ProductTradeStatus;
+import cn.superiormc.ultimateshop.methods.ModifyDisplayItem;
 import cn.superiormc.ultimateshop.objects.ObjectShop;
 import cn.superiormc.ultimateshop.objects.SearchResult;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
 import cn.superiormc.ultimateshop.objects.caches.ObjectCache;
 import cn.superiormc.ultimateshop.objects.caches.ObjectUseTimesCache;
-import cn.superiormc.ultimateshop.objects.items.*;
+import cn.superiormc.ultimateshop.objects.items.AbstractSingleThing;
+import cn.superiormc.ultimateshop.objects.items.GiveItemStack;
+import cn.superiormc.ultimateshop.objects.items.GiveResult;
+import cn.superiormc.ultimateshop.objects.items.ItemStorage;
+import cn.superiormc.ultimateshop.objects.items.MaxSellResult;
+import cn.superiormc.ultimateshop.objects.items.TakeResult;
+import cn.superiormc.ultimateshop.objects.items.ThingType;
 import cn.superiormc.ultimateshop.objects.items.ObjectCondition;
 import cn.superiormc.ultimateshop.objects.items.pricemodifiers.PriceModifierChain;
 import cn.superiormc.ultimateshop.objects.items.prices.ObjectPrices;
 import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
+import cn.superiormc.ultimateshop.objects.menus.MenuSender;
+import cn.superiormc.ultimateshop.utils.CommonUtil;
 import cn.superiormc.ultimateshop.utils.MathUtil;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -39,6 +49,32 @@ import java.util.Map;
 import java.util.Set;
 
 public class ShopHelper {
+
+    public static List<String> getProductInfoContent(Player player, ObjectItem item, int amount) {
+        return getProductInfoContent(player, item, amount,
+                MenuSender.getOpeningPresentation(player));
+    }
+
+    public static List<String> getProductInfoContent(Player player, ObjectItem item, int amount, String presentation) {
+        return getProductInfoContent(player, item, amount, amount, presentation);
+    }
+
+    public static List<String> getProductInfoContent(Player player, ObjectItem item, int buyAmount,
+                                                     int sellAmount, String presentation) {
+        List<String> result = new ArrayList<>();
+        ItemStack displayItem = item.getDisplayItem(player);
+        if (displayItem.hasItemMeta()) {
+            List<String> lore = UltimateShop.methodUtil.getItemLore(displayItem.getItemMeta());
+            if (lore != null && !lore.isEmpty()) {
+                result.addAll(CommonUtil.modifyList(player, lore,
+                        "amount", String.valueOf(item.getBuyPrice().empty ? sellAmount : buyAmount),
+                        "buy-amount", String.valueOf(buyAmount), "sell-amount", String.valueOf(sellAmount)));
+                result.add(" ");
+            }
+        }
+        result.addAll(ModifyDisplayItem.getModifiedLore(player, item, buyAmount, sellAmount, presentation));
+        return result;
+    }
 
     @Nullable
     public static ObjectItem getItemFromID(String shop, String product) {
@@ -308,7 +344,7 @@ public class ShopHelper {
                 || itemStack == null || itemStack.getType().isAir()) {
             return conditionalMultiplier;
         }
-        BigDecimal modifierMultiplier = ConfigManager.configManager.getSellPriceModifiers().getMultiplier(
+        BigDecimal modifierMultiplier = PriceModifierManager.priceModifierManager.getSellPriceModifiers().getMultiplier(
                 player, itemStack, basePrice.max(BigDecimal.ZERO).multiply(conditionalMultiplier), tradeAmount);
         return conditionalMultiplier.multiply(modifierMultiplier).max(BigDecimal.ZERO);
     }
@@ -323,6 +359,22 @@ public class ShopHelper {
                 .doubleValue();
     }
 
+    public static BigDecimal getFinalSellMultiplier(Player player,
+                                                    ObjectItem item,
+                                                    ItemStorage storage,
+                                                    int times,
+                                                    int amount,
+                                                    BigDecimal basePrice,
+                                                    boolean ignoreSellMultiplier,
+                                                    double multiplier) {
+        BigDecimal finalMultiplier = BigDecimal.valueOf(multiplier);
+        if (ignoreSellMultiplier) {
+            return finalMultiplier;
+        }
+        return finalMultiplier.multiply(getSellMultiplierDecimal(
+                player, item, storage, times, amount, basePrice));
+    }
+
     public static BigDecimal getSellMultiplierDecimal(Player player,
                                                       ObjectItem item,
                                                       ItemStorage storage,
@@ -330,7 +382,7 @@ public class ShopHelper {
                                                       int tradeAmount,
                                                       BigDecimal basePrice) {
         BigDecimal conditionalMultiplier = BigDecimal.valueOf(getSellMultiplier(player, item));
-        PriceModifierChain priceModifiers = ConfigManager.configManager.getSellPriceModifiers();
+        PriceModifierChain priceModifiers = PriceModifierManager.priceModifierManager.getSellPriceModifiers();
         if (!item.isPriceModifierEnabled()
                 || storage == null || tradeAmount <= 0 || basePrice.compareTo(BigDecimal.ZERO) <= 0
                 || priceModifiers.getModifiers().isEmpty()) {
@@ -348,16 +400,18 @@ public class ShopHelper {
                 continue;
             }
 
+            int sliceUseTimes = (int) Math.min(Integer.MAX_VALUE,
+                    playerUseTimes + (long) processed * item.getSellTimesIncrement());
             ItemStorage stackStorage = ItemStorage.of(new ItemStack[]{itemStack});
-            MaxSellResult stackResult = item.getReward().getMaxAbleSellAmount(
-                    stackStorage, player, playerUseTimes + processed, remaining);
+            MaxSellResult stackResult = item.getReward().getMaxSellAmount(
+                    stackStorage, player, sliceUseTimes, remaining);
             int stackTradeAmount = Math.min(remaining, stackResult.getMaxAmount());
             if (stackTradeAmount <= 0) {
                 continue;
             }
 
             GiveResult stackPrice = item.getRawSellPrice().give(
-                    player, playerUseTimes + processed, stackTradeAmount);
+                    player, sliceUseTimes, stackTradeAmount);
             BigDecimal stackBasePrice = sumPrices(stackPrice.getResultMap()).max(BigDecimal.ZERO);
             slices.add(new SellModifierSlice(itemStack, stackTradeAmount, stackBasePrice));
             processed += stackTradeAmount;
@@ -365,8 +419,10 @@ public class ShopHelper {
         }
 
         if (remaining > 0) {
+            int remainingUseTimes = (int) Math.min(Integer.MAX_VALUE,
+                    playerUseTimes + (long) processed * item.getSellTimesIncrement());
             GiveResult remainingPrice = item.getRawSellPrice().give(
-                    player, playerUseTimes + processed, remaining);
+                    player, remainingUseTimes, remaining);
             slices.add(new SellModifierSlice(null, remaining,
                     sumPrices(remainingPrice.getResultMap()).max(BigDecimal.ZERO)));
         }

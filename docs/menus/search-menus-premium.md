@@ -1,128 +1,118 @@
-# 🔍Search Menus - Premium
+﻿# 🔍Search Menus - Premium
 
-## Search Menus Config
+Search menus let players find visible shop products by item and/or name. Inventory supports dropping a real item into an input slot or typing a chat keyword; Bedrock Form, Native Dialog, and ArcMenu each provide their own keyword input flow while keeping source shop prices and trade rules.
 
-Search menus have those special options compare than common menu:
+Files live in `menus/search_menus/` (auto-detected by folder) and the built-in menu opens via `/shop menu search` or `open_menu`. Legacy files in `common_menus` can declare `menu-type: search` at the root or be listed in `config.yml` → `menu.search-gui.menu`.
+
+<a id="inventory-example"></a>
+
+## Inventory Example
+
+Save as `menus/search_menus/my-search.yml`:
 
 ```yaml
+title: 'Search'
+content: 'Find a product.'
+size: 27
+layout:
+  - '000HNC000'
+  - '001111100'
+  - '066666660'
+dialog:
+  enabled: false
+bedrock:
+  enabled: false
+arcmenu:
+  enabled: false
 input-item: '1'
 result-item: '6'
-
 action-items:
-  2:
+  H:
     action-type: input-name
     display-item:
       material: HOPPER
-      name: '&eSearch'
-  4:
+      name: '&eEnter a name'
+  C:
     action-type: clear-search
     display-item:
       material: BARRIER
       name: '&cClear'
-
 state-items:
-  3:
+  N:
     empty-input:
       display-item:
         material: PAPER
-        name: '&eWaiting'
+        name: '&7Waiting for input'
     has-input:
       display-item:
         material: COMPASS
-        name: '&aResult'
-
+        name: '&a{showing-amount}/{result-amount} results'
 no-result-item:
-  slot: 31
+  slot: 22
   display-item:
     material: BARRIER
-    name: '&cNo Result'
+    name: '&cNo results'
+result-lore:
+  - '&7Shop: {shop}'
+  - '&7Product: {product}'
 ```
 
-* input-item: Defines the marker used for input slot, these slots allow players to place items for matching. Must be a single char, use this char in `layout` option to set where it will display in menu.
-* result-item: Defines the marker used for result slots. Matched products are displayed into these slots in order. Must be a single char, use this char in `layout` option to set where it will display in menu.
-* action-items: Defines special Search GUI buttons. Current supported `action-type` values:
-  * `input-name` : open a chat prompt to search by text
-  * `clear-search`: return input items and clear the current text filt
-* state-items: Displays the current search status. Each state button supports:
-  * `empty-input`
-  * `has-input`
-  * Useful placeholders:
-    * `{result-amount}` total matched products
-    * `{showing-amount}` currently displayed amount
-    * `{input-amount}` total amount of input items
-    * `{name-keyword}` current text filter
-* no-result-item: Displayed when the current search has no matches. This is a fixed slot item defined by `slot`.
-* result-lore: Extra lore added to each result item.
-  * Useful placeholders:
-    * `{shop}`
-    * `{product}`
+Reload and run `/shop menu my-search`: place an item into `1` slots to filter by item, click `H` to enter a keyword in chat, and click `C` to clear (global `menu.force-ui` overrides menu switches).
 
-## Set Search Menu
+## Search Configuration
 
-You should put seach menu ID in `menu.search-gui.menu` option in `config.yml` file.
+| Key | Purpose |
+| --- | --- |
+| `input-item`, `input-items` | Physical item-filter symbols (combined; defaults to `'1'` if omitted) |
+| `result-item` | Result slot symbol (defaults to `'6'`; count determines result capacity) |
+| `action-items.<id>.action-type` | `input-name` (alias `search-name`) or `clear-search` |
+| `action-items.<id>.display-item` | Special action button appearance |
+| `clear-search-item.<id>` | Legacy clear action section (defaults to `clear-search`) |
+| `state-items.<id>.empty-input.display-item` | State display before any input |
+| `state-items.<id>.has-input.display-item` | State display when input is active |
+| `no-result-item.slot` | Zero-based slot for the no-results item |
+| `no-result-item.display-item` | No-results item appearance |
+| `result-lore` | Extra lore on results (`{shop}` and `{product}` show source) |
+
+Common navigation belongs in `buttons`; place special action and state IDs in root `layout`, reserve input/result symbols, and set a valid `no-result-item.slot` (see [Layout & Buttons](layout-and-buttons.md)).
+
+State items support `{result-amount}` (total matches), `{showing-amount}` (currently shown), `{input-amount}` (deposited filter items), and `{name-keyword}`. These placeholders are for search state rendering only.
+
+## Keyword and Item Input
+
+* **Item filter**: placing an item in an input slot matches products associated with that item.
+* **Name filter**: entering a keyword matches product or item names (pure text search needs no deposited item); name matching uses [Localized Item Name](../features/localized-item-name-premium.md).
+
+Global chat-prompt keywords in `config.yml`:
 
 ```yaml
-menu:
-  search-gui:
-    menu:
-      - 'search'
-      - 'search2' # Put more search menu ID here.
-```
-
-The default search menu file is `search_menus/search.yml`, and you can duplicate it to create more search menus.
-
-Command:
-
-```yaml
-/shop menu <menuName>
-```
-
-Examples:
-
-```yaml
-/shop menu search
-/shop menu search2
-```
-
-## Search Behavior
-
-The Search GUI uses two matching sources:
-
-### **Item Search**
-
-When players place items into input slots, the plugin looks for shop products linked to those items.
-
-### **Text Search**
-
-When players click an `input-name` or `search-name` button, they can type text in chat.\
-That text is used to match product display names, item names, and vanilla item names.
-
-If no input items are present, text-only search can still search across all visible products.
-
-{% hint style="info" %}
-Vanilla item name only supports English ID by default, if you want to support other language, you need to enable [Localized Item Name ](../features/localized-item-name-premium.md)feature.
-{% endhint %}
-
-Also, in Text Search we uses the shared prompt system.
-
-Unified cancel keyword in `config.yml`:
-
-```yml
 menu:
   prompt:
-    cancel-keyword: 'cancel'
-```
-
-Unified clear keyword for Search GUI:
-
-```yml
-menu:
+    cancel-keyword: cancel
   search-gui:
     prompt:
-      clear-keyword: '{lang}'
+      clear-keyword: clear
 ```
 
-Meaning:
+`cancel` keeps the previous keyword and `clear` resets it (built-in `{lang}` values follow the active language). Clearing search or closing/leaving the menu returns deposited filter items to the player.
 
-* typing `cancel-keyword`: cancels the current prompt
-* typing `clear-keyword`: clears the current name filter
+## Behaviour Across Presentations
+
+| Presentation | Input | Controls |
+| --- | --- | --- |
+| Inventory | Physical item + chat keyword | Special actions, state, no-result item, and common buttons |
+| Bedrock Form | Form text input for keyword | Search button and common navigation (no physical input/state slots) |
+| Native Dialog | Native keyword input | Search submit and result info (no physical input slots) |
+| ArcMenu | Chat keyword input | Graphical actions, state, no-result control, and product cards |
+
+In Form and Dialog, empty keywords show no products, reopening pre-fills the previous keyword, and cancelling preserves it; backing out of product info returns to search. Internal search submits/cancels do not re-run menu `open-actions` / `close-actions`—only leaving via normal navigation does.
+
+Form labels read menu `bedrock.search.*` then global `menu.bedrock.search.*`; Dialog labels read `dialog.search.*` and `menu.dialog.search.*`.
+
+## Graphical Search
+
+Search supports **ArcMenu** graphical UI: results use `ui.products.placement`, while special controls and common buttons use `ui.placement`. Root result-slot capacity still caps how many source results are collected—graphical pagination does not raise that cap.
+
+Search **does not render Ore graphics** or generate Ore packs (`dialog.layout: ore` falls back to native `multi-action`). See [UI Modes](ui-overview.md).
+
+[Favourite Menus](favourite-menus-premium.md) · [ArcMenu UI](arcmenu-menus-premium.md) · [Graphical UI Layout](../menus-getting-started/ui-layout.md)

@@ -129,6 +129,16 @@ favourite-added: "&#98FB98[UltimateShop] &fAdded {item} into favourite menu {men
 favourite-removed: "&#98FB98[UltimateShop] &fRemoved {item} from favourite menu {menu}."
 
 override-lang:
+  price-coins: '&6{amount} Coins'
+  shared-prices:
+    vault-sell:
+      limit-5h: '&cThis sale exceeds your 5-hour income limit of 2000 Coins. Remaining: {math_max(0, 2000 - {custom_sell_5h})} Coins. Resets: {custom-times_sell_5h}.'
+      limit-daily: '&cThis sale exceeds your daily income limit of 10000 Coins. Remaining: {math_max(0, 10000 - {custom_sell_daily})} Coins. Resets: {custom-times_sell_daily}.'
+      limit-weekly: '&cThis sale exceeds your weekly income limit of 50000 Coins. Remaining: {math_max(0, 50000 - {custom_sell_weekly})} Coins. Resets: {custom-times_sell_weekly}.'
+  auto-save:
+    message: |-
+      &#98FB98[UltimateShop] &fAuto saving data...
+      &#98FB98[UltimateShop] &fIf this causes a server TPS drop, consider disabling auto-save in config.yml.
   item-sell-title: 'Sell Items'
   item-sell-confirm-name: '&aConfirm Sale'
   item-sell-confirm-price: '&7Price: &f{price}'
@@ -272,8 +282,33 @@ override-lang:
     favourite:
       title: '&8Favourite List'
       content: '&7Save the products you trade most often and keep them one click away.'
+    arcmenu:
+      cancel: Cancel
+      amount-input: Enter amount
+      amount-input-done: Type a quantity, then press Esc to finish.
+      navigation: QUICK ACTIONS
+      no-extra: No extra actions
+      favourite: 'Toggle favourite'
+      categories: 'CATEGORIES'
+      products: 'PRODUCTS'
+      select-product: 'Select a product'
+      back: 'Back'
+      close: 'Close'
+      buy: 'Buy'
+      sell: 'Sell'
+      trade:
+        done: 'Transaction completed'
+        error: 'Transaction failed'
+        permission: 'Permission required'
+        player-max: 'Your limit was reached'
+        server-max: 'Server limit reached'
+        not-enough: 'Insufficient funds or items'
+        condition: 'Requirements not met'
+        inventory-full: 'Inventory full'
+        cancelled: 'Transaction cancelled'
     dialog:
       default-button: 'OK'
+      details: 'View details'
       search:
         input: 'Search'
         buttons:
@@ -300,6 +335,10 @@ override-lang:
           remove: '&cRemove'
           back: '&7Back'
     bedrock:
+      search:
+        input: 'Search'
+        buttons:
+          search: 'Search'
       price-extra-line:
         default: '&6Buy: {buy-price} &6| Sell: {sell-price}'
         only-buy: '&6Buy: {buy-price}'
@@ -370,6 +409,9 @@ override-lang:
       - '@b(@z[rich])&eSell: {sell-price}'
       - '@b@z[rich]&eSell: {sell-price} &8(Tax:&c -10%&8)'
       - '@b@z[vip]&6VIP Bonus:&a +10%'
+      - '@r[vault-sell]&75h sell quota used: &e{custom_sell_5h}/2000'
+      - '@r[vault-sell]&7Daily sell quota used: &e{custom_sell_daily}/10000'
+      - '@r[vault-sell]&7Weekly sell quota used: &e{custom_sell_weekly}/50000'
       - '@c&#FF7777Player Buy Stock: {buy-times-player}/{buy-limit-player}'
       - '@d&#FF7777Server Buy Stock: {buy-times-server}/{buy-limit-server}'
       - '@e&#FF7777Player Sell Limit: {sell-times-player}/{sell-limit-player}'
@@ -386,12 +428,12 @@ override-lang:
       - '@j'
       - '@j&#ff3300Can not sell more for server!'
       - '@j&8Refresh Time: {sell-refresh-server}'
-      - '@n@y '
-      - '@a@u@y{buy-click}'
-      - '@b@v@y{sell-click}'
-      - '@k@q@y&#FFFACDRight-Shift click to pick amount!'
-      - '@l(@o)@y(@w)&#FFFACDSwap hand (F Key) to add favourite!'
-      - '@m@v@y(@w)&#FFFACDDrop (Q key) to sell all!'
+      - '@t[inventory]@n@y '
+      - '@t[inventory]@a@u@y{buy-click}'
+      - '@t[inventory]@b@v@y{sell-click}'
+      - '@t[inventory]@k@q@y&#FFFACDRight-Shift click to pick amount!'
+      - '@t[inventory]@l(@o)@y(@w)&#FFFACDSwap hand (F Key) to add favourite!'
+      - '@t[inventory]@m@v@y(@w)&#FFFACDDrop (Q key) to sell all!'
       - '(@n)&c&l:( Can not do this'
       - '(@a)@u@p&cThis item can not be purchased'
       - '(@b)@v@p&cThis item can not be sold'
@@ -405,6 +447,16 @@ editor:
     favourite_menu: 'Favourite Menu'
     search_menu: 'Search Menu'
     item_sell_menu: 'Item Sell Menu'
+    config: 'Global Configuration'
+    ui_style: 'Shared UI Styles'
+    item: 'Saved Items'
+    language: 'Languages'
+    random_placeholder: 'Random Placeholders'
+    conditional_placeholder: 'Conditional Placeholders'
+    custom_placeholder: 'Custom Placeholders'
+    shared_use_times: 'Shared Use Times'
+    sell_stick: 'Sell Sticks'
+    sell_chest: 'Sell Chests'
   common:
     root: 'root'
     back:
@@ -426,6 +478,9 @@ editor:
       name: '&eNext Page'
       desc: '&7Go to the next page'
   action:
+    exact-number: '&aPress Q to enter an exact value'
+    increase-row: '&aLeft click to add a row'
+    decrease-row: '&cRight click to remove a row'
     open: '&aLeft click to open'
     edit: '&aLeft click to edit'
     delete: '&cRight click to delete'
@@ -441,6 +496,14 @@ editor:
     middle-clear: '&eMiddle click to clear'
     read-only: '&7Read-only summary'
   summary:
+    thing:
+      unset: 'Nothing selected'
+      hook-item: 'Item from another plugin'
+      match-item: 'Item matching rules'
+      match-placeholder: 'Match a placeholder'
+      hook-economy: 'Currency from another plugin'
+      vanilla-economy: 'Minecraft experience'
+      vanilla-item: 'Minecraft item'
     type: '&7Current Type: &f{value}'
     section: 'Section'
     list: 'List'
@@ -474,25 +537,29 @@ editor:
       desc: '&7Open shop yml files under &f/shops'
     menus:
       name: '&eEdit Menus'
-      desc: '&7Open menu yml files under &f/menus'
+      desc: '&7Open menu yml files under &f/menus/common_menus'
     shop-menu-templates:
       name: '&eEdit Shop Menu Templates'
-      desc: '&7Open menu yml files under &f/shop_menu_templates'
+      desc: '&7Open menu yml files under &f/menus/shop_menu_templates'
     buy-more-menus:
       name: '&eEdit Buy More Menus'
-      desc: '&7Open menu yml files under &f/buy_more_menus'
+      desc: '&7Open menu yml files under &f/menus/buy_more_menus'
     favourite-menus:
       name: '&eEdit Favourite Menus'
-      desc: '&7Open menu yml files under &f/favourite_menus'
+      desc: '&7Open menu yml files under &f/menus/favourite_menus'
     search-menus:
       name: '&eEdit Search Menus'
-      desc: '&7Open menu yml files under &f/search_menus'
+      desc: '&7Open menu yml files under &f/menus/search_menus'
     item-sell-menus:
       name: '&eEdit Item Sell Menus'
-      desc: '&7Open menu yml files under &f/item_sell_menus'
+      desc: '&7Open menu yml files under &f/menus/item_sell_menus'
     close:
       name: '&cClose'
       desc: '&7Close the editor'
+    settings:
+      title: 'UltimateShop Configuration'
+      name: '&eConfiguration'
+      desc: '&7Open global settings, shared UI styles and other configuration files'
   file-list:
     title: 'Editor {scope}s'
     type: '&7Type: &f{value}'
@@ -515,6 +582,10 @@ editor:
       thing-item: '&aLeft click: add item template'
       thing-economy: '&eRight click: add economy template'
   preset:
+    custom-limit-description: 'Use this limit when a player matches the condition group.'
+    custom-click-description: 'Choose the clicks that run this custom action.'
+    choices: '&7Options: &f{values}'
+    no-choices: '&7No values are currently available.'
     raw:
       name: '&eRaw Section'
       desc: '&7Open the raw section fallback editor'
@@ -650,20 +721,39 @@ editor:
     new-child: 'Input the key name for the new child'
     new-child-value: 'Input the value for &f{path}&7. Use &fsection &7or &f{} &7to create a section. Use &f;; &7for lists.'
   message:
+    invalid-field: '&c{path} requires {requirement}.'
+    invalid-choice: '&cChoose one of: &f{values}'
     target-not-found: '&#98FB98[UltimateShop] &cTarget file not found.'
     saved: '&#98FB98[UltimateShop] &aSaved &f{value}&a, don''t forget to reload the plugin after completing the editing to make your modifications take effect!'
     save-failed: '&#98FB98[UltimateShop] &cFailed to save file: {value}'
     empty-id: '&#98FB98[UltimateShop] &cEntry id cannot be empty.'
-    enable-confirm-required: '&#98FB98[UltimateShop] &cEditor is still experimental. Read and confirm every item in &f{file}&c before using it.'
-    enable-confirm-details: '&#98FB98[UltimateShop] &7Back up data, read the wiki, accept possible errors, then set every confirmation in &f{file} &7to true.'
+    disabled: '&#98FB98[UltimateShop] &cSet &feditor.enabled &cto true in &fconfig.yml &cand reload the plugin to enable the editor.'
+    backup-required: '&#98FB98[UltimateShop] &7Back up the plugin configuration before every use of the editor.'
     unknown-type: '&#98FB98[UltimateShop] &cUnknown type. Use section/string/int/double/boolean/list/int-list.'
     invalid-integer: '&#98FB98[UltimateShop] &cThat is not a valid integer.'
     invalid-number: '&#98FB98[UltimateShop] &cThat is not a valid number.'
     invalid-new-child-value: '&#98FB98[UltimateShop] &cInvalid value. Use section/{}, boolean, number, list (;;), or plain text.'
     invalid-integer-list: '&#98FB98[UltimateShop] &cOne of the values is not an integer.'
     child-format: '&#98FB98[UltimateShop] &cUse format: key type'
-    command-usage: '&#98FB98[UltimateShop] &cUse /shop editor [shop|menu] <id>'
+    command-usage: '&cUse /shop editor <category> <id>. Press Tab to list categories.'
     target-missing: '&#98FB98[UltimateShop] &cCould not find {scope}: {id}'
+  validation:
+    date-format: 'a Java date-time pattern, for example yyyy-MM-dd HH:mm:ss'
+    trade-amount: 'an integer from 1 to 9999'
+    inventory-size: 'an inventory size from 9 to 54 in multiples of 9'
+    layout-list: 'a list of layout strings'
+    layout-token: 'balanced backticks around each multi-character slot ID'
+    layout-capacity: 'a layout that fits the configured inventory size'
+    reset-value: 'a reset time written as text'
+    random-placeholder: 'an existing random placeholder ID'
+    papi-placeholder: 'a complete PlaceholderAPI placeholder such as %example_time%'
+    timer-reset: 'one HH:mm:ss duration with optional month and day prefixes'
+    timed-reset: 'valid HH:mm:ss times with optional month and day prefixes, separated by double semicolons'
+    particle-name: 'a particle name available on this server'
+    potion-key: 'a valid potion effect key such as minecraft:speed'
+    sound-key: 'a valid sound key such as minecraft:block.note_block.pling'
+    finite-number: 'a finite number'
+    hex-color: 'a hexadecimal color such as #RRGGBB or #AARRGGBB'
   list:
     title: 'List Editor: {path}'
     current: '&7Current: &f{value}'
@@ -702,6 +792,10 @@ editor:
     title: 'Click Types: {path}'
     state: '&7Selected: &f{value}'
   reset-time:
+    custom-format: '&7Enter a complete PlaceholderAPI placeholder.'
+    custom-pattern: '&7Set the matching pattern under &fReset Time Pattern&7.'
+    random-format: '&7Choose an existing random placeholder.'
+    never-format: '&7This mode does not need a reset time.'
     title: 'Reset Time: {path}'
     current: '&7Current: &f{value}'
     mode:
@@ -720,6 +814,8 @@ editor:
       desc: '&7This reset mode does not use a time value.'
     prompt-add: 'Input the new reset time for &f{path}'
     prompt-edit: 'Input the new reset time for entry &f#{index}'
+    timer-format: '&7Enter &fHH:mm:ss &7with an optional month or day prefix. Example: &f00:15:00'
+    timed-format: '&7Enter &fHH:mm:ss &7with an optional month or day prefix. Example: &f19:00:00'
   presets:
     root_shop:
       title: 'Shop Preset'
@@ -753,6 +849,15 @@ editor:
             description:
               name: 'Command Description'
               desc: 'Description shown for this shop command.'
+          allow-favourite:
+            name: 'Allow favourites'
+            desc: 'Allow players to add products from this shop to favourites.'
+          buy-more:
+            name: 'Allow quantity selection'
+            desc: 'Enable quantity selection by default for products in this shop.'
+          shop-name:
+            name: 'Shop name'
+            desc: 'Shop name used in messages and placeholders.'
         general-configs:
           name: 'General Configs'
           desc: 'Default values shared by all products in this shop.'
@@ -762,12 +867,231 @@ editor:
         buttons:
           name: 'Buttons'
           desc: 'Extra menu buttons shown in this shop menu.'
+    ui_section:
+      title: Unified UI Settings
+      fields:
+        placement:
+          name: Product Placement
+          desc: Default placement for products in Ore and ArcMenu.
+          enabled:
+            name: Enable Placement
+            desc: Include this entry in the graphical layout.
+          area:
+            name: Layout Area
+            desc: Name of an area defined in ui.layout.areas.
+          order:
+            name: Layout Order
+            desc: Sort order inside an area.
+          row:
+            name: Grid Row
+            desc: Zero-based grid row; remove for automatic placement.
+          column:
+            name: Grid Column
+            desc: Zero-based grid column.
+          x:
+            name: Placement X
+            desc: Edit placement.x in this UI section.
+          y:
+            name: Placement Y
+            desc: Edit placement.y in this UI section.
+          width:
+            name: Placement Width
+            desc: Edit placement.width in this UI section.
+          height:
+            name: Placement Height
+            desc: Edit placement.height in this UI section.
+        card:
+          name: Product Card Style
+          desc: Shared card sizes, fonts and button spacing.
+        price:
+          enabled:
+            name: Show Price
+            desc: Show the product price line.
+          formats:
+            name: Price Formats
+            desc: Formats for both, only-buy and only-sell.
+        actions:
+          name: Product Action Display
+          desc: Edit primary, extra (auto or a list), and labels; these are not numbered actions.
+          primary:
+            name: Actions Primary
+            desc: Edit actions.primary in this UI section.
+        visible-in:
+          name: Visible Presentations
+          desc: List inventory, form, dialog, ore or arcmenu. Empty hides everywhere.
+        show-sprite:
+          name: Show Sprite
+          desc: Override native Dialog sprite display for this entry.
+        appearance:
+          name: Appearance
+          desc: Graphical card or button appearance.
+        font-size:
+          name: Font Size
+          desc: Edit font-size in this UI section.
+        text-align:
+          name: Text Align
+          desc: Edit text-align in this UI section.
+        mode:
+          java:
+            name: Java Presentation
+            desc: inherit, inventory, dialog, ore or arcmenu.
+          bedrock:
+            name: Bedrock Presentation
+            desc: inherit, inventory or form.
+        layout:
+          canvas:
+            width:
+              name: Layout Canvas Width
+              desc: Edit layout.canvas.width in this UI section.
+            height:
+              name: Layout Canvas Height
+              desc: Edit layout.canvas.height in this UI section.
+          header:
+            name: Layout Headers
+            desc: Named text entries using title and content placeholders.
+          areas:
+            name: Layout Areas
+            desc: Named grid, stack and free areas. Keep entries inside the canvas.
+          pagination:
+            name: Layout Pagination
+            desc: Edit layout.pagination in this UI section.
+        products:
+          name: Product Defaults
+          desc: Placement, card style, price formats and product actions.
+        theme:
+          name: Theme
+          desc: Edit theme in this UI section.
+        text:
+          name: Text
+          desc: Edit text in this UI section.
+        renderers:
+          inventory:
+            name: Renderers Inventory
+            desc: Edit renderers.inventory in this UI section.
+          form:
+            name: Renderers Form
+            desc: Edit renderers.form in this UI section.
+          dialog:
+            name: Renderers Dialog
+            desc: Edit renderers.dialog in this UI section.
+            layout:
+              name: Renderers Dialog Layout
+              desc: Edit renderers.dialog.layout in this UI section.
+            button-width:
+              name: Renderers Dialog Button Width
+              desc: Edit renderers.dialog.button-width in this UI section.
+            columns:
+              name: Renderers Dialog Columns
+              desc: Edit renderers.dialog.columns in this UI section.
+          ore:
+            name: Renderers Ore
+            desc: Edit renderers.ore in this UI section.
+          arcmenu:
+            right-click-action:
+              name: ArcMenu Right-click Action
+              desc: Default select-amount opens product details. Custom product actions are supported.
+            screen-scale:
+              name: Renderers Arcmenu Screen Scale
+              desc: Edit renderers.arcmenu.screen-scale in this UI section.
+            update-interval:
+              name: Renderers Arcmenu Update Interval
+              desc: Edit renderers.arcmenu.update-interval in this UI section.
+            animation:
+              enabled:
+                name: Renderers Arcmenu Animation Enabled
+                desc: Edit renderers.arcmenu.animation.enabled in this UI section.
+              duration:
+                name: Renderers Arcmenu Animation Duration
+                desc: Edit renderers.arcmenu.animation.duration in this UI section.
+            more-menu:
+              columns:
+                name: Renderers Arcmenu More Menu Columns
+                desc: Edit renderers.arcmenu.more-menu.columns in this UI section.
+            tooltip:
+              enabled:
+                name: Renderers Arcmenu Tooltip Enabled
+                desc: Edit renderers.arcmenu.tooltip.enabled in this UI section.
+              width:
+                name: Renderers Arcmenu Tooltip Width
+                desc: Edit renderers.arcmenu.tooltip.width in this UI section.
+              font-size:
+                name: Renderers Arcmenu Tooltip Font Size
+                desc: Edit renderers.arcmenu.tooltip.font-size in this UI section.
+              padding:
+                name: Renderers Arcmenu Tooltip Padding
+                desc: Edit renderers.arcmenu.tooltip.padding in this UI section.
+        style:
+          name: 'UI style'
+          desc: 'Choose the shared UI style for this menu.'
     root_menu:
       title: 'Menu Preset'
       fields:
+        shop-items:
+          name: 'Product slot markers'
+          desc: 'Place products in shop order. With one marker, repeat it in the layout to fill several slots.'
+        previous-page-item:
+          name: 'Previous page button'
+          desc: 'Use a layout marker as the button key, then set its icon and appearance on the first page.'
+        next-page-item:
+          name: 'Next page button'
+          desc: 'Use a layout marker as the button key, then set its icon and appearance on the last page.'
+        content:
+          name: Menu Content
+          desc: Shared content for Form, Dialog and graphical headers.
+        ui:
+          name: Unified Menu UI
+          desc: Presentation modes, layout, product styles and renderer settings.
+        input-item:
+          name: Input Slot Identifier
+          desc: Identifier reserved for input slots in Inventory layout.
+        result-item:
+          name: Result Slot Identifier
+          desc: Identifier reserved for results in Inventory layout.
+        action-items:
+          name: Search Actions
+          desc: Input and clear-search controls.
+        state-items:
+          name: Search State
+          desc: Search state display buttons.
+        no-result-item:
+          name: No Results
+          desc: Display when no product matches.
+        result-lore:
+          name: Result Lore
+          desc: Additional result lore.
+        editing-result-lore:
+          name: Editing Result Lore
+          desc: Favourite result lore in edit mode.
+        edit-mode-item:
+          name: Favourite Edit Toggle
+          desc: Normal and editing button displays.
+        empty-item:
+          name: Empty Favourites
+          desc: Display for unused favourite slots.
+        amount-items:
+          name: Quantity Buttons
+          desc: Inventory quantity controls; ArcMenu uses product details.
+        display-items:
+          name: Preview Identifiers
+          desc: Inventory layout identifiers that display the selected product.
+        display-items-ui:
+          name: Preview UI
+          desc: Display-item UI settings for supported graphical menus.
+        confirm-items:
+          name: Quantity Confirm Buttons
+          desc: Inventory quantity purchase and sale controls.
+        confirm-item:
+          name: Sell Confirm Identifier
+          desc: Identifier for the Inventory sell confirmation slot.
+        confirm-button:
+          name: Sell Confirm Button
+          desc: Item-sell confirmation control.
+        max-sell-amount:
+          name: Maximum Sell Amount
+          desc: Maximum quantity accepted by this item-sell menu.
         title:
           name: 'Title'
-          desc: 'Inventory title shown to players.'
+          desc: 'Menu title shared by the selected presentations.'
         size:
           name: 'Size'
           desc: 'Inventory size, usually a multiple of 9.'
@@ -783,6 +1107,20 @@ editor:
           content:
             name: 'Content'
             desc: 'Bedrock-specific content value for this menu.'
+          click-event:
+            name: 'Bedrock product action'
+            desc: 'Default action when a player taps a product in the Bedrock form.'
+          info:
+            name: 'Bedrock product details'
+            desc: 'Set the title and button labels in the Bedrock product details form.'
+          search:
+            input:
+              name: 'Bedrock search prompt'
+              desc: 'Label for the search keyword input in the Bedrock form.'
+            buttons:
+              search:
+                name: 'Bedrock search button label'
+                desc: 'Label on the button that opens the search keyword input.'
         layout:
           name: 'Layout'
           desc: 'Layout string list used to place buttons and products.'
@@ -805,9 +1143,70 @@ editor:
           description:
             name: 'Command Description'
             desc: 'Description shown for this menu command.'
+        arcmenu:
+          enabled:
+            name: 'Enable ArcMenu'
+            desc: 'Open this menu in ArcMenu when ArcMenu is enabled server-wide.'
+          content:
+            name: 'ArcMenu content'
+            desc: 'Text shown below the ArcMenu title.'
+        dialog:
+          enabled:
+            name: 'Enable dialog'
+            desc: 'Open this menu as a dialog when dialogs are enabled server-wide.'
+          layout:
+            name: 'Dialog layout'
+            desc: 'Choose how items and buttons are arranged in the dialog.'
+          content:
+            name: 'Dialog content'
+            desc: 'Text shown below the dialog title.'
+          button-width:
+            name: 'Dialog button width'
+            desc: 'Set the width of a dialog button.'
+          columns:
+            name: 'Dialog button columns'
+            desc: 'Set how many columns of buttons appear in the dialog.'
+          info:
+            name: 'Dialog product details'
+            desc: 'Set the title, buttons and other content in the product details dialog.'
+          search:
+            input:
+              name: 'Dialog search prompt'
+              desc: 'Label for the search keyword input in the dialog.'
+            buttons:
+              search:
+                name: 'Dialog search button label'
+                desc: 'Label on the button that submits the search keyword.'
+        display-items-padding-item:
+          name: 'Product preview filler'
+          desc: 'Fill unused product preview slots with this item.'
+        input-items:
+          name: 'Input slot identifiers'
+          desc: 'Enter the layout identifiers for slots that accept items.'
+        result-items:
+          name: 'Favourite result slot identifiers'
+          desc: 'Enter the layout identifiers for slots that display favourites.'
+    shop_page_button:
+      title: 'Page Button'
+      fields:
+        display-item:
+          name: 'Button icon'
+          desc: 'Item shown when the player can use this button.'
+        hide-on-first-page:
+          name: 'Hide on first page'
+          desc: 'Hide the previous page button on the first page.'
+        hide-on-last-page:
+          name: 'Hide on last page'
+          desc: 'Hide the next page button on the last page.'
+        hidden-item:
+          name: 'Replacement item'
+          desc: 'Show this item when the button is hidden. Leave unset for an empty slot.'
     shop_item:
       title: 'Product Preset'
       fields:
+        ui:
+          name: Product and Button UI
+          desc: Visibility, sprites, placement, fonts and product operation display.
         display-name:
           name: 'Display Name'
           desc: 'Logical display name of this product.'
@@ -864,10 +1263,10 @@ editor:
           desc: 'Dedicated buy-more menu for this product.'
           menu:
             name: 'Menu File'
-            desc: 'Menu file used when this product opens the buy-more GUI.'
+            desc: 'Quantity menu file; ArcMenu select-amount opens product details instead.'
           max-amount:
             name: 'Max Amount'
-            desc: 'Maximum amount selectable in the buy-more menu.'
+            desc: 'Maximum selectable quantity, including ArcMenu product details.'
           hide-message:
             name: 'Hide Message'
             desc: 'Hide this product success message.'
@@ -880,9 +1279,22 @@ editor:
         as-sub-button:
           name: 'As Sub Button'
           desc: 'Show this product as a sub button of another product.'
+        default-buy-amount:
+          name: 'Default Buy Amount'
+          desc: 'Direct buy trade count (1-9999), default 1. Unset sub buttons inherit the target product.'
+        dialog:
+          show-sprite:
+            name: 'Show Sprite'
+            desc: 'Show or hide label sprites; unset uses automatic visibility.'
+        default-sell-amount:
+          name: 'Default Sell Amount'
+          desc: 'Direct sell trade count (1-9999), default 1. Unset sub buttons inherit the target product.'
         bedrock:
           name: 'Bedrock Settings'
           desc: 'Bedrock specific display settings for this product.'
+          click-event:
+            name: 'Bedrock Click Action'
+            desc: 'Action executed directly when Bedrock players tap a product, e.g. select-amount. LEFT only.'
           hide:
             name: 'Hide'
             desc: 'Whether this product should be hidden on Bedrock.'
@@ -940,9 +1352,46 @@ editor:
         sell-times-max-value:
           name: 'Sell Max Value'
           desc: 'Maximum sell times value allowed before reset.'
+        allow-favourite:
+          name: 'Allow favourites'
+          desc: 'Allow players to add this product to favourites.'
+        buy-prices-conditions:
+          name: 'Buy price conditions'
+          desc: 'Set when each buy price applies by its entry ID.'
+        display-item-conditions:
+          name: 'Display item conditions'
+          desc: 'Choose when to show each version of the display item.'
+        hide-message:
+          name: 'Hide trade messages'
+          desc: 'Toggle trade messages for this product.'
+        menu-visibility:
+          name: 'Menu visibility'
+          desc: 'Choose which menu types display this product.'
+        price-modifier:
+          name: 'Enable price modifiers'
+          desc: 'Allow this product to use the configured global price modifiers.'
+        products-conditions:
+          name: 'Product conditions'
+          desc: 'Set when each product entry applies by its ID.'
+        sell-all:
+          name: 'Allow sell all'
+          desc: 'Allow players to sell all matching items from their inventory in one trade.'
+        sell-prices-conditions:
+          name: 'Sell price conditions'
+          desc: 'Set when each sell price applies by its entry ID.'
     button_entry:
       title: 'Button Preset'
       fields:
+        ui:
+          name: Product and Button UI
+          desc: Visibility, sprites, placement, fonts and product operation display.
+        dialog:
+          show-sprite:
+            name: 'Show Sprite'
+            desc: 'Show or hide label sprites; unset uses automatic visibility.'
+          layout:
+            name: 'Dialog display style'
+            desc: 'Set the dialog display style for this button.'
         display-item:
           name: 'Display Item'
           desc: 'The display item used for this button.'
@@ -958,6 +1407,12 @@ editor:
         display-conditions:
           name: 'Display Conditions'
           desc: 'Conditions that decide whether this button is shown.'
+        display-item-conditions:
+          name: 'Display item conditions'
+          desc: 'Choose when to show each version of the display item.'
+        menu-visibility:
+          name: 'Menu visibility'
+          desc: 'Choose which menu types show this button.'
     limits_section:
       title: 'Limit Section Preset'
       fields:
@@ -1039,6 +1494,15 @@ editor:
         take:
           name: 'Take'
           desc: 'If disabled, only check ownership instead of actually taking it.'
+        shared-price:
+          name: 'Shared price'
+          desc: 'Choose a template from the shared_prices folder.'
+        hook-item-type:
+          name: 'Hooked item category'
+          desc: 'Enter the item''s category if the item plugin requires one.'
+        sprite:
+          name: 'Item sprite'
+          desc: 'Set the sprite ID used in menus that support item sprites.'
     action_entry:
       title: 'Action Preset'
       fields:
@@ -1186,6 +1650,21 @@ editor:
         pitch:
           name: 'Pitch'
           desc: 'Pitch rotation or sound pitch.'
+        cancel-actions:
+          name: 'Cancel actions'
+          desc: 'Run these actions when the player cancels the chat prompt.'
+        description:
+          name: 'Chat prompt'
+          desc: 'Tell the player what to enter in chat.'
+        reopen-on-cancel:
+          name: 'Reopen on cancel'
+          desc: 'Return to the previous menu if the player cancels.'
+        reopen-on-submit:
+          name: 'Reopen on submit'
+          desc: 'Return to the previous menu after the player submits an answer.'
+        time:
+          name: 'Delay'
+          desc: 'Wait this many game ticks before running the actions. 20 ticks is about a second.'
     condition_entry:
       title: 'Condition Preset'
       fields:
@@ -1244,3 +1723,303 @@ editor:
           name: 'Nested Conditions'
           desc: 'Nested condition list used by this condition.'
 
+    ui_area:
+      title: 'UI Area'
+      fields:
+        type:
+          name: 'Arrangement'
+          desc: 'Choose a grid, stack or free placement.'
+        direction:
+          name: 'Stack direction'
+          desc: 'Choose horizontal or vertical stacking.'
+        columns:
+          name: 'Columns'
+          desc: 'Set how many columns the grid has.'
+        rows:
+          name: 'Rows'
+          desc: 'Set how many rows the grid has.'
+        gap:
+          name: 'Default spacing'
+          desc: 'Used when horizontal or vertical spacing is unset.'
+        gap-x:
+          name: 'Horizontal spacing'
+          desc: 'Set the distance between adjacent columns.'
+        gap-y:
+          name: 'Vertical spacing'
+          desc: 'Set the distance between adjacent rows.'
+        cell-height:
+          name: 'Grid cell height'
+          desc: 'Set the height of each grid cell.'
+        item-height:
+          name: 'Stack item height'
+          desc: 'Set the height of each item in a stack.'
+        item-width:
+          name: 'Stack item width'
+          desc: 'Set the width of each item in a horizontal stack.'
+        background-enabled:
+          name: 'Show area background'
+          desc: 'Draw a background behind this area in ArcMenu.'
+        background-padding:
+          name: 'Background padding'
+          desc: 'Set the space around the edges of the area background.'
+        x:
+          name: 'Horizontal position'
+          desc: 'Distance from the left edge.'
+        y:
+          name: 'Vertical position'
+          desc: 'Distance from the top edge.'
+        width:
+          name: 'Width'
+          desc: 'Set the width on the canvas.'
+        height:
+          name: 'Height'
+          desc: 'Set the height on the canvas.'
+    ui_header:
+      title: 'Header Text'
+      fields:
+        enabled:
+          name: 'Show header'
+          desc: 'Show this header in the menu.'
+        text:
+          name: 'Header text'
+          desc: 'Enter the text to display. Placeholders are supported.'
+        align:
+          name: 'Text alignment'
+          desc: 'Align the text left, centre or right.'
+        bold:
+          name: 'Bold'
+          desc: 'Show the header in bold.'
+        font-size:
+          name: 'Font size'
+          desc: 'Set the size of the header text.'
+        x:
+          name: 'Horizontal position'
+          desc: 'Distance from the left edge.'
+        y:
+          name: 'Vertical position'
+          desc: 'Distance from the top edge.'
+        width:
+          name: 'Width'
+          desc: 'Set the width on the canvas.'
+        height:
+          name: 'Height'
+          desc: 'Set the height on the canvas.'
+    ui_theme:
+      title: 'Theme'
+      fields:
+        background-enabled:
+          name: 'Show background'
+          desc: 'Draw the background for this part of the menu.'
+        decoration-enabled:
+          name: 'Show title decoration'
+          desc: 'Show decorations around the title.'
+        dividers-enabled:
+          name: 'Show dividers'
+          desc: 'Show decorative dividers in the menu.'
+        enabled:
+          name: 'Enable effect'
+          desc: 'Toggle the visual effect for this part of the theme.'
+        style:
+          name: 'Decoration style'
+          desc: 'Choose a frame, corner marks, both or neither.'
+        bevel:
+          name: 'Bevel'
+          desc: 'Set the edge colours used for the bevel effect.'
+        button:
+          name: 'Normal buttons'
+          desc: 'Set the colours for normal buttons.'
+        buy:
+          name: 'Buy buttons'
+          desc: 'Set the colours for buy buttons.'
+        sell:
+          name: 'Sell buttons'
+          desc: 'Set the colours for sell buttons.'
+        decorations:
+          name: 'Decorations'
+          desc: 'Set frame, corner and divider decorations.'
+        details:
+          name: 'Product details'
+          desc: 'Set the colours used in the product details panel.'
+        more-menu:
+          name: 'More actions'
+          desc: 'Set the colours used in the more actions panel.'
+        title:
+          name: 'Menu title'
+          desc: 'Set the title area''s background and decorations.'
+        tooltip:
+          name: 'Tooltip'
+          desc: 'Set the colours of the tooltip shown when hovering over a product.'
+        accent:
+          name: 'Accent colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        background:
+          name: 'Background colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        border:
+          name: 'Border colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        bottom:
+          name: 'Bottom edge colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        card:
+          name: 'Product card colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        color:
+          name: 'Decoration colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        corner-color:
+          name: 'Corner decoration colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        hover:
+          name: 'Hover colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        left:
+          name: 'Left edge colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        shadow:
+          name: 'Shadow colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        sidebar:
+          name: 'Sidebar colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        text:
+          name: 'Text colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+        top:
+          name: 'Top edge colour'
+          desc: 'Enter a #RRGGBB colour. Use #AARRGGBB to include opacity.'
+    visibility_section:
+      title: 'Where to Show This Entry'
+      fields:
+        inventory:
+          name: 'Inventory menu'
+          desc: 'Show this entry in inventory menus.'
+        form:
+          name: 'Bedrock forms'
+          desc: 'Show this entry in Bedrock forms.'
+        dialog:
+          name: 'Dialog'
+          desc: 'Show this entry in standard dialogs.'
+        item-action-list:
+          name: 'Item-list dialog'
+          desc: 'Show this entry in item-list dialogs.'
+        ore:
+          name: 'Ore'
+          desc: 'Show this entry in Ore.'
+        arcmenu:
+          name: 'ArcMenu'
+          desc: 'Show this entry in ArcMenu.'
+    buy_more_amount:
+      title: 'Quantity Button'
+      fields:
+        display-item:
+          name: 'Button icon'
+          desc: 'Set the icon and text shown in the inventory.'
+        add-amount:
+          name: 'Quantity change'
+          desc: 'Set how much to add on click. Use a negative number to subtract.'
+        set-amount:
+          name: 'Fixed quantity'
+          desc: 'Set the quantity to this value on click. Leave Quantity change unset or set it to 0.'
+    buy_more_confirm:
+      title: 'Trade Confirmation Button'
+      fields:
+        click-action:
+          name: 'Click action'
+          desc: 'Choose the buy, sell or custom action run on confirmation.'
+        display-item:
+          name: 'Button icon'
+          desc: 'Set the icon and text shown in the inventory.'
+        modify-lore:
+          name: 'Update the button lore'
+          desc: 'Update the button lore with the selected quantity and price.'
+    search_action:
+      title: 'Search Button'
+      fields:
+        action-type:
+          name: 'Click action'
+          desc: 'Open the keyword prompt, clear the search or take no action.'
+        display-item:
+          name: 'Button icon'
+          desc: 'Set the icon and text shown in the inventory.'
+    global_use_times:
+      title: 'Default Use Times'
+      fields:
+        default-max-value:
+          name: 'Default stored-use cap'
+          desc: 'Set the default cap on stored trade uses.'
+        default-reset-mode:
+          name: 'Default reset mode'
+          desc: 'Choose the reset mode used when a product leaves it unset.'
+        default-reset-time:
+          name: 'Default reset time'
+          desc: 'Enter a duration, time of day or placeholder for the default mode.'
+        default-reset-time-format:
+          name: 'Default time pattern'
+          desc: 'Set the Java date-time pattern used to read a placeholder''s output.'
+        default-reset-value:
+          name: 'Default reset value'
+          desc: 'Set the default number of uses applied at reset.'
+    shared_use_times:
+      title: 'Shared Use Times'
+      fields:
+        buy-limits:
+          name: 'Buy limits'
+          desc: 'Set the default, server-wide or condition group limits for this shared group.'
+        buy-limits-conditions:
+          name: 'Buy limit conditions'
+          desc: 'Set which conditions put a player in each limit group.'
+        buy-times-max-value:
+          name: 'Buy stored-use cap'
+          desc: 'Set the maximum number of uses stored for this shared group.'
+        buy-times-reset-mode:
+          name: 'Buy reset mode'
+          desc: 'Choose when the shared uses reset.'
+        buy-times-reset-time:
+          name: 'Buy reset time'
+          desc: 'Enter a duration, time of day or placeholder for the selected mode.'
+        buy-times-reset-time-format:
+          name: 'Buy reset time pattern'
+          desc: 'Set the Java date-time pattern used to read a placeholder''s output.'
+        buy-times-reset-value:
+          name: 'Buy reset value'
+          desc: 'Set the number of uses applied at reset.'
+        sell-limits:
+          name: 'Sell limits'
+          desc: 'Set the default, server-wide or condition group limits for this shared group.'
+        sell-limits-conditions:
+          name: 'Sell limit conditions'
+          desc: 'Set which conditions put a player in each limit group.'
+        sell-times-max-value:
+          name: 'Sell stored-use cap'
+          desc: 'Set the maximum number of uses stored for this shared group.'
+        sell-times-reset-mode:
+          name: 'Sell reset mode'
+          desc: 'Choose when the shared uses reset.'
+        sell-times-reset-time:
+          name: 'Sell reset time'
+          desc: 'Enter a duration, time of day or placeholder for the selected mode.'
+        sell-times-reset-time-format:
+          name: 'Sell reset time pattern'
+          desc: 'Set the Java date-time pattern used to read a placeholder''s output.'
+        sell-times-reset-value:
+          name: 'Sell reset value'
+          desc: 'Set the number of uses applied at reset.'
+    click_event_section:
+      title: 'Product Click Bindings'
+      fields:
+        buy:
+          name: 'Buy'
+          desc: 'Choose the clicks that buy the product directly.'
+        sell:
+          name: 'Sell'
+          desc: 'Choose the clicks that sell the product directly.'
+        buy-or-sell:
+          name: 'Buy or sell'
+          desc: 'Choose the clicks that trigger the buy-or-sell action.'
+        sell-all:
+          name: 'Sell all'
+          desc: 'Choose the clicks that sell all matching items.'
+        select-amount:
+          name: 'Select quantity'
+          desc: 'Choose the clicks that open quantity selection or the product details in ArcMenu.'

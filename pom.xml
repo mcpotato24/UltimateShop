@@ -12,18 +12,32 @@
         <module>core</module>
         <module>paper</module>
         <module>spigot</module>
+        <module>paper/adapts/v1_21_5</module>
+        <module>paper/adapts/v1_21_6</module>
+        <module>paper/adapts/v1_21_11</module>
+        <module>paper/adapts/v26_1</module>
+        <module>paper/adapts/v26_2</module>
+        <module>paper/adapts/v26_3</module>
         <module>plugin</module>
     </modules>
 
     <properties>
         <java.version>16</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <revision>5.0.6</revision>
+        <revision>5.4.0</revision>
         <name>UltimateShop</name>
     </properties>
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <forceCreation>true</forceCreation>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

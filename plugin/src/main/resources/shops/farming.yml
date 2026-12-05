@@ -7,7 +7,7 @@ settings:
   allow-favourite: true
 
 items:
-  A:
+  wheat_seeds:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -16,17 +16,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.4'
         placeholder: '{amount}$'
         start-apply: 0
-  B:
+  pumpkin_seeds:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -35,17 +35,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.5'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.3'
         placeholder: '{amount}$'
         start-apply: 0
-  C:
+  beetroot_seeds:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -54,17 +54,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.6'
         placeholder: '{amount}$'
         start-apply: 0
-  D:
+  melon_seeds:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -73,17 +73,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.4'
         placeholder: '{amount}$'
         start-apply: 0
-  E:
+  wheat:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -92,17 +92,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.2'
         placeholder: '{amount}$'
         start-apply: 0
-  F:
+  pumpkin:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -111,17 +111,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '14'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '8'
         placeholder: '{amount}$'
         start-apply: 0
-  G:
+  melon_slice:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -130,17 +130,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.6'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.9'
         placeholder: '{amount}$'
         start-apply: 0
-  H:
+  beetroot:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -149,17 +149,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.1'
         placeholder: '{amount}$'
         start-apply: 0
-  I:
+  potato:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -168,17 +168,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1'
         placeholder: '{amount}$'
         start-apply: 0
-  J:
+  sugar_cane:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -187,17 +187,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.4'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.4'
         placeholder: '{amount}$'
         start-apply: 0
-  K:
+  kelp:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -206,17 +206,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.6'
         placeholder: '{amount}$'
         start-apply: 0
-  L:
+  vine:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -225,17 +225,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.6'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.8'
         placeholder: '{amount}$'
         start-apply: 0
-  M:
+  carrot:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -244,17 +244,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.9'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.1'
         placeholder: '{amount}$'
         start-apply: 0
-  N:
+  nether_wart:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -263,17 +263,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '4.5'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.7'
         placeholder: '{amount}$'
         start-apply: 0
-  O:
+  lily_pad:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -282,17 +282,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.1'
         placeholder: '{amount}$'
         start-apply: 0
-  P:
+  sweet_berries:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -301,17 +301,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.1'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.2'
         placeholder: '{amount}$'
         start-apply: 0
-  Q:
+  glow_berries:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -320,13 +320,13 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.8'
         placeholder: '{amount}$'
         start-apply: 0

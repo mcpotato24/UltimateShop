@@ -9,11 +9,16 @@ import cn.superiormc.ultimateshop.methods.Product.BuyProductMethod;
 import cn.superiormc.ultimateshop.methods.Product.SellProductMethod;
 import cn.superiormc.ultimateshop.methods.ProductTradeStatus;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
-import cn.superiormc.ultimateshop.objects.buttons.*;
+import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
+import cn.superiormc.ultimateshop.objects.buttons.ButtonType;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectMoreBuyButton;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectMoreDisplayButton;
 import cn.superiormc.ultimateshop.objects.buttons.subobjects.ObjectDisplayItemStack;
 import cn.superiormc.ultimateshop.objects.items.ObjectAction;
 import cn.superiormc.ultimateshop.objects.menus.BuyMoreQuantity;
 import cn.superiormc.ultimateshop.objects.menus.MenuSender;
+import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
 import cn.superiormc.ultimateshop.objects.menus.ObjectMoreMenu;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
@@ -34,13 +39,6 @@ public class BuyMoreGUI extends InvGUI {
 
     private int nowingAmount;
 
-    private BuyMoreGUI(Player owner, ObjectItem item) {
-        super(owner);
-        this.item = item;
-        this.menu = item.getBuyMoreMenu();
-        this.nowingAmount = 1;
-    }
-
     private BuyMoreGUI(Player owner, ObjectItem item, ObjectMoreMenu menu) {
         super(owner);
         this.item = item;
@@ -53,7 +51,8 @@ public class BuyMoreGUI extends InvGUI {
         if (menu == null) {
             return;
         }
-        menuButtons = menu.getMenu(MenuSender.of(player));
+        setAmount(nowingAmount);
+        menuButtons = menu.getMenu(MenuSender.of(player, "inventory"));
         menuItems = getMenuItems(player);
         title = menu.getString("title", "Buy More Menu");
         if (Objects.isNull(inv)) {
@@ -62,6 +61,46 @@ public class BuyMoreGUI extends InvGUI {
         for (int slot : menuButtons.keySet()) {
             inv.setItem(slot, menuItems.get(slot));
         }
+    }
+
+    @Override
+    public ObjectMenu getMenu() {
+        return menu;
+    }
+
+    public ObjectItem getProduct() {
+        return item;
+    }
+
+    public int getAmount() {
+        return nowingAmount;
+    }
+
+    public int getMaxAmount() {
+        return Math.max(1, menu.getSection().getInt("max-amount", 64));
+    }
+
+    public void changeAmount(long change) {
+        long boundedChange = Math.max(1L - nowingAmount, Math.min((long) getMaxAmount() - nowingAmount, change));
+        setAmount(nowingAmount + boundedChange);
+    }
+
+    private void setAmount(long amount) {
+        nowingAmount = (int) Math.max(1L, Math.min(getMaxAmount(), amount));
+    }
+
+    @Override
+    public ItemStack getMenuItem(Player player, int slot) {
+        AbstractButton button = menuButtons.get(slot);
+        if (button == null) {
+            button = menu.getUiMenu(MenuSender.of(player, "inventory")).get(slot);
+        }
+        if (button == null) {
+            return super.getMenuItem(player, slot);
+        }
+        int amount = button.type == ButtonType.BUY_MORE_DISPLAY || button.type == ButtonType.BUY_MORE_CONFIRM
+            ? nowingAmount : 1;
+        return button.getDisplayItem(player, amount).getItemStack();
     }
 
     @Override
@@ -102,7 +141,7 @@ public class BuyMoreGUI extends InvGUI {
                 }
                 break;
             case BUY_MORE_DISPLAY:
-                break;
+            break;
             case BUY_MORE_CONFIRM:
                 OptionalInt trade = resolveConfirmationTradeAmount(menu, player, nowingAmount);
                 if (trade.isEmpty()) {
@@ -169,8 +208,8 @@ public class BuyMoreGUI extends InvGUI {
                 }
                 break;
             default:
-                menuButtons.get(slot).clickEvent(type, player);
-                break;
+            button.clickEvent(type, player);
+            break;
         }
         constructGUI();
         return true;
@@ -253,26 +292,14 @@ public class BuyMoreGUI extends InvGUI {
     }
 
     public static void openGUI(Player player, ObjectItem item) {
-        if (item == null || item.getBuyMoreMenu() == null) {
+        if (item == null) {
             return;
         }
-        if (ConfigManager.configManager.getBoolean("menu.buy-more-menu.not-open-when-invalid") && item.getBuyMoreMenu().isInvalid()) {
-            return;
-        }
-        if (item.getBuyMoreMenu().isStackConfigured()) {
-            openStackOrFallback(player, item, item.getBuyMoreMenu());
-            return;
-        }
-        if (item.getBuyMoreMenu().isUseDialog()) {
-            new DialogBuyMoreGUI(player, item).openGUI(true);
-            return;
-        }
-        BuyMoreGUI gui = new BuyMoreGUI(player, item);
-        gui.openGUI(true);
+        openGUI(player, item, item.getBuyMoreMenu());
     }
 
     public static void openGUI(Player player, ObjectItem item, ObjectMoreMenu menu) {
-        if (item == null || menu == null) {
+        if (item == null || menu == null || menu.getConfig() == null) {
             return;
         }
         if (ConfigManager.configManager.getBoolean("menu.buy-more-menu.not-open-when-invalid") && menu.isInvalid()) {
@@ -282,8 +309,8 @@ public class BuyMoreGUI extends InvGUI {
             openStackOrFallback(player, item, menu);
             return;
         }
-        if (menu.isUseDialog()) {
-            new DialogBuyMoreGUI(player, item).openGUI(true);
+        if (menu.isUseDialog(player)) {
+            new DialogBuyMoreGUI(player, item, menu).openGUI(true);
             return;
         }
         BuyMoreGUI gui = new BuyMoreGUI(player, item, menu);

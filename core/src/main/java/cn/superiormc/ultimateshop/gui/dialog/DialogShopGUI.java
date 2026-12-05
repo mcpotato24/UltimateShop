@@ -2,6 +2,7 @@ package cn.superiormc.ultimateshop.gui.dialog;
 
 import cn.superiormc.ultimateshop.gui.DialogGUI;
 import cn.superiormc.ultimateshop.managers.CacheManager;
+import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
 import cn.superiormc.ultimateshop.objects.ObjectShop;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
@@ -21,7 +22,9 @@ import java.util.Map;
 public class DialogShopGUI extends DialogGUI {
 
     private final ObjectShop shop;
+
     private final ObjectMenu menu;
+
     private final boolean bypass;
 
     public DialogShopGUI(Player player, ObjectShop shop, ObjectMenu menu, boolean bypass) {
@@ -52,7 +55,7 @@ public class DialogShopGUI extends DialogGUI {
                 cache.refreshTimes();
             }
         }
-        Map<Integer, AbstractButton> source = menu.getMenu(MenuSender.of(player));
+        Map<Integer, AbstractButton> source = menu.getMenu(MenuSender.of(player, MenuSender.dialogPresentation(menu.getDialogLayout())));
         Map<Integer, AbstractButton> ordered = new LinkedHashMap<>();
         source.forEach((slot, button) -> {
             if (button instanceof ObjectItem) {
@@ -66,13 +69,13 @@ public class DialogShopGUI extends DialogGUI {
         String title = menu.getString("title", shop.getShopDisplayName())
                 .replace("{shop-name}", shop.getShopDisplayName()).replace("{shop-id}", shop.getShopName());
         DialogView.Builder builder = DialogView.builder(title);
-        String content = menu.getString("dialog.content", null);
+        String content = ConfigManager.configManager.getMenuContent(menu.getConfig(), "dialog");
         if (content != null && !content.isEmpty()) {
             builder.body(content);
         }
         builder.buttonWidth(menu.getInt("dialog.button-width", 150));
         builder.columns(menu.getInt("dialog.columns", 2));
-        String dialogLayout = menu.getString("dialog.layout", "multi-action");
+        String dialogLayout = menu.getDialogLayout();
         builder.layout(dialogLayout);
         ordered.forEach((slot, button) -> addButton(builder, slot, button, dialogLayout));
         dialog = builder.build();
@@ -81,8 +84,8 @@ public class DialogShopGUI extends DialogGUI {
     private void addButton(DialogView.Builder builder, int slot, AbstractButton button, String menuLayout) {
         ObjectDisplayItemStack display = button.getDisplayItem(player, 1);
         DialogProductTooltip.applyProductLore(player, menu, display);
-        DialogAction action = display.parseToDialogButton("slot_" + slot, response -> {
-            if (button instanceof ObjectItem item) {
+        DialogAction action = display.parseToDialogButton("slot_" + slot, button.getShowSprite(), response -> {
+            if (button instanceof ObjectItem item && !ConfigManager.configManager.hasBedrockClickEvent(item, player)) {
                 DialogProductRouter.openProduct(player, menu, item);
             } else {
                 button.clickEvent(ClickType.LEFT, player);

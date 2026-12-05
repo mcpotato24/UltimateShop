@@ -7,10 +7,11 @@ import cn.superiormc.ultimateshop.gui.dialog.DialogProductRouter;
 import cn.superiormc.ultimateshop.gui.dialog.DialogRoutingPolicy;
 import cn.superiormc.ultimateshop.gui.dialog.DialogSearchGUI;
 import cn.superiormc.ultimateshop.gui.Prompt;
+import cn.superiormc.ultimateshop.gui.arc.ArcMenuBridge;
+import cn.superiormc.ultimateshop.gui.form.FormSearchGUI;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
-import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
-import cn.superiormc.ultimateshop.objects.ObjectThingRun;
+import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectSearchActionButton;
@@ -23,6 +24,7 @@ import cn.superiormc.ultimateshop.objects.menus.ObjectSearchMenu;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
 import cn.superiormc.ultimateshop.utils.SchedulerUtil;
 import cn.superiormc.ultimateshop.utils.TextUtil;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.Inventory;
@@ -39,8 +41,6 @@ public class SearchGUI extends InvGUI {
 
     private final ObjectSearchMenu menu;
 
-    private final boolean bypass;
-
     private final Map<Integer, ObjectSearchResultButton> resultButtons = new HashMap<>();
 
     private final Map<Integer, ItemStack> inputButtons = new HashMap<>();
@@ -50,15 +50,13 @@ public class SearchGUI extends InvGUI {
     private boolean suppressCloseReturn;
 
     private SearchGUI(Player owner, ObjectSearchMenu menu, boolean bypass) {
-        super(owner);
+        super(owner, bypass);
         this.menu = menu;
-        this.bypass = bypass;
     }
 
     private SearchGUI(Player owner, ObjectSearchMenu menu, boolean bypass, String keyword) {
-        super(owner);
+        super(owner, bypass);
         this.menu = menu;
-        this.bypass = bypass;
         this.searchKeyword = normalizeKeyword(owner, keyword);
     }
 
@@ -67,11 +65,11 @@ public class SearchGUI extends InvGUI {
         if (menu == null || menu.getConfig() == null) {
             return;
         }
-        if (!bypass && !menu.getCondition().getAllBoolean(new ObjectThingRun(player))) {
+        if (!canDisplayMenu()) {
             LanguageManager.languageManager.sendStringText(player,
-                    "menu-condition-not-meet",
-                    "menu",
-                    menu.getName());
+                "menu-condition-not-meet",
+                "menu",
+                menu.getName());
             return;
         }
 
@@ -84,7 +82,7 @@ public class SearchGUI extends InvGUI {
         inv.clear();
         resultButtons.clear();
 
-        menuButtons = menu.getMenu(MenuSender.of(player));
+        menuButtons = menu.getMenu(MenuSender.of(player, "inventory"));
         menuItems = getMenuItems(player);
         for (Map.Entry<Integer, ItemStack> entry : menuItems.entrySet()) {
             if (entry.getKey() >= 0 && entry.getKey() < inv.getSize()) {
@@ -116,6 +114,7 @@ public class SearchGUI extends InvGUI {
             if (entry.getKey() < 0 || entry.getKey() >= inv.getSize()) {
                 continue;
             }
+            menuButtons.put(entry.getKey(), entry.getValue());
             inv.setItem(entry.getKey(), entry.getValue().getDisplayItem(player, 1).getItemStack());
         }
     }
@@ -126,12 +125,13 @@ public class SearchGUI extends InvGUI {
         String keywordDisplay = getSearchKeywordDisplay();
 
         for (Map.Entry<Integer, ObjectSearchStateButton> entry : menu.getStateButtons().entrySet()) {
+            menuButtons.put(entry.getKey(), entry.getValue());
             inv.setItem(entry.getKey(), entry.getValue().buildDisplayItem(player,
-                    hasSearchFilters,
-                    resultAmount,
-                    showingAmount,
-                    inputAmount,
-                    keywordDisplay));
+                hasSearchFilters,
+                resultAmount,
+                showingAmount,
+                inputAmount,
+                keywordDisplay));
         }
     }
 
@@ -142,6 +142,7 @@ public class SearchGUI extends InvGUI {
             int slot = resultSlots.get(i);
             ObjectSearchResultButton button = new ObjectSearchResultButton(matchedItems.get(i), menu.getResultLore());
             resultButtons.put(slot, button);
+            menuButtons.put(slot, button);
             inv.setItem(slot, button.getDisplayItem(player, 1).getItemStack());
         }
     }
@@ -155,6 +156,7 @@ public class SearchGUI extends InvGUI {
         if (slot < 0 || slot >= inv.getSize()) {
             return;
         }
+        menuButtons.put(slot, button);
         inv.setItem(slot, button.buildDisplayItem(player, countInputItems(), getSearchKeywordDisplay()));
     }
 
@@ -202,12 +204,12 @@ public class SearchGUI extends InvGUI {
                 promptName();
                 return;
             case "clear-search":
-                returnInputItems();
-                searchKeyword = "";
-                constructGUI();
-                return;
+            returnInputItems();
+            searchKeyword = "";
+            constructGUI();
+            return;
             default:
-                return;
+            return;
         }
     }
 
@@ -337,7 +339,8 @@ public class SearchGUI extends InvGUI {
             if (inv != null && player.getOpenInventory().getTopInventory().equals(inv)) {
                 constructGUI();
             }
-        }, 1L);
+        }
+            , 1L);
     }
 
     public static void openGUI(Player player) {
@@ -348,16 +351,23 @@ public class SearchGUI extends InvGUI {
         ObjectMenu menu = ObjectMenu.commonMenus.get(menuName);
         if (!(menu instanceof ObjectSearchMenu searchMenu) || searchMenu.getConfig() == null) {
             LanguageManager.languageManager.sendStringText(player,
-                    "error.menu-not-found",
-                    "menu",
-                    menuName);
+                "error.menu-not-found",
+                "menu",
+                menuName);
             return;
         }
         openGUI(player, searchMenu, false, true);
     }
 
     public static void openGUI(Player player, ObjectSearchMenu menu, boolean bypass, boolean reopen) {
-        if (menu.isUseDialog()) {
+        if (UltimateShop.useGeyser && menu.isUseGeyser() && CommonUtil.isBedrockPlayer(player)) {
+            new FormSearchGUI(player, menu, bypass).openGUI(reopen);
+            return;
+        }
+        if (ArcMenuBridge.arcMenuBridge.open(player, menu, null, bypass, reopen)) {
+            return;
+        }
+        if (menu.isUseDialog(player)) {
             new DialogSearchGUI(player, menu, bypass).openGUI(reopen);
             return;
         }

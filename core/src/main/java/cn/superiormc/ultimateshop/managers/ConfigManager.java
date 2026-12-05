@@ -1,25 +1,31 @@
 package cn.superiormc.ultimateshop.managers;
 
+import cn.superiormc.mythicchanger.MythicChanger;
 import cn.superiormc.ultimateshop.UltimateShop;
-import cn.superiormc.ultimateshop.objects.ObjectSharedUseTimes;
-import cn.superiormc.ultimateshop.objects.sellchests.ObjectSellChest;
+import cn.superiormc.ultimateshop.gui.arc.ArcMenuGUI;
 import cn.superiormc.ultimateshop.objects.ObjectSellStick;
+import cn.superiormc.ultimateshop.objects.ObjectSharedUseTimes;
 import cn.superiormc.ultimateshop.objects.ObjectShop;
 import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectCopyItem;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
+import cn.superiormc.ultimateshop.objects.items.prices.ObjectSharedPrice;
 import cn.superiormc.ultimateshop.objects.items.subobjects.ObjectConditionalPlaceholder;
 import cn.superiormc.ultimateshop.objects.items.subobjects.ObjectCustomPlaceholder;
 import cn.superiormc.ultimateshop.objects.items.subobjects.ObjectRandomPlaceholder;
-import cn.superiormc.ultimateshop.objects.items.pricemodifiers.PriceModifierChain;
-import cn.superiormc.ultimateshop.objects.items.pricemodifiers.PriceModifierRegistry;
+import cn.superiormc.ultimateshop.objects.menus.MenuType;
 import cn.superiormc.ultimateshop.objects.menus.ObjectFavouriteMenu;
 import cn.superiormc.ultimateshop.objects.menus.ObjectItemSellMenu;
 import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
 import cn.superiormc.ultimateshop.objects.menus.ObjectSearchMenu;
-import cn.superiormc.ultimateshop.objects.menus.MenuType;
+import cn.superiormc.ultimateshop.objects.sellchests.ObjectSellChest;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
+import cn.superiormc.ultimateshop.utils.ConfigurationUtil;
 import cn.superiormc.ultimateshop.utils.MathUtil;
 import cn.superiormc.ultimateshop.utils.TextUtil;
+
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
@@ -29,7 +35,17 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.io.File;
-import java.util.*;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static cn.superiormc.ultimateshop.managers.SellChestManager.SELL_CHEST_ID;
 import static cn.superiormc.ultimateshop.objects.ObjectSellStick.SELL_STICK_ID;
@@ -40,13 +56,11 @@ import static cn.superiormc.ultimateshop.objects.menus.ObjectMenu.SEARCH_MENU_FO
 
 public class ConfigManager extends AbstractManager {
 
+    private static final Pattern GLYPH_RANGE = Pattern.compile("U\\+([0-9A-Fa-f]{1,6})(?:-U\\+([0-9A-Fa-f]{1,6}))?");
+
     public static ConfigManager configManager;
 
     public FileConfiguration config;
-
-    public FileConfiguration editorEnableConfirmConfig;
-
-    private File editorEnableConfirmFile;
 
     public Map<String, ObjectShop> shopConfigs = new HashMap<>();
 
@@ -56,29 +70,34 @@ public class ConfigManager extends AbstractManager {
 
     public Map<String, ObjectConditionalPlaceholder> conditionalPlaceholders = new HashMap<>();
 
+    public Map<String, ObjectSharedPrice> sharedPrices = new TreeMap<>();
+
     public Map<String, ObjectSharedUseTimes> sharedUseTimesMap = new HashMap<>();
 
     public Map<String, ObjectSellStick> sellStickMap = new HashMap<>();
 
     public Map<String, ObjectSellChest> sellChestMap = new HashMap<>();
 
-    private volatile PriceModifierChain sellPriceModifiers = new PriceModifierChain(Collections.emptyList());
+    public Map<String, ConfigurationSection> uiStyles = new HashMap<>();
+
+    public Map<String, NavigableMap<Integer, Double>> glyphRules = new HashMap<>();
 
     public ConfigManager() {
-        configManager = this;
         UltimateShop.instance.saveDefaultConfig();
         this.config = UltimateShop.instance.getConfig();
-        reloadSellPriceModifiers();
-        loadEditorEnableConfirmConfig();
+        configManager = this;
+        initGlyphRules();
+        initUIStyles();
         if (!UltimateShop.freeVersion) {
             initSharedUseTimesConfigs();
         }
+        initSharedPrices();
+        initCustomPlaceholder();
         initShopConfigs();
         loadShopConfigs();
         initMenuConfigs();
         if (!UltimateShop.freeVersion) {
             initRandomPlaceholder();
-            initCustomPlaceholder();
             initConditionalPlaceholder();
             initSellStickConfigs();
             if (!UltimateShop.isFolia && ConfigManager.configManager.getBoolean("sell.sell-chest.enabled")) {
@@ -88,45 +107,102 @@ public class ConfigManager extends AbstractManager {
         MathUtil.init();
     }
 
-    public PriceModifierChain getSellPriceModifiers() {
-        return sellPriceModifiers;
+    private void initGlyphRules() {
+        File file = new File(UltimateShop.instance.getDataFolder(), "glyph-widths.yml");
+        YamlConfiguration rules = YamlConfiguration.loadConfiguration(file);
+        glyphRules.putAll(compileGlyphRules(rules));
     }
 
-    public synchronized void reloadSellPriceModifiers() {
-        if (config == null) {
+    private void initUIStyles() {
+        uiStyles.clear();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "ui");
+        if (!directory.isDirectory()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: UI style directory does not exist: " + directory);
             return;
         }
-        sellPriceModifiers = PriceModifierRegistry.createChain(
-                config.getConfigurationSection("sell.price-modifier"));
+        for (File file : CommonUtil.getYamlFiles(directory)) {
+            String name = directory.toPath().relativize(file.toPath()).toString().replace('\\', '/');
+            name = name.substring(0, name.length() - 4);
+            YamlConfiguration style = new YamlConfiguration();
+            try {
+                style.load(file);
+                uiStyles.put(name, style);
+                TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fLoaded UI style: " + name + "!");
+            } catch (IOException | InvalidConfigurationException exception) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: Cannot load UI style " + name
+                    + ": " + exception.getMessage());
+            }
+        }
+        ConfigurationSection ui = config.getConfigurationSection("menu.ui");
+        if (ui == null) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: config.yml requires menu.ui");
+            ui = config.createSection("menu.ui");
+        }
+        String forcedStyle = getForcedMenuUIStyle();
+        ConfigurationSection style = getUIStyle(forcedStyle.isEmpty() ? ui.getString("style", "classic") : forcedStyle);
+        if (style == null) {
+            style = uiStyles.get("classic");
+        }
+        ConfigurationUtil.mergeMissing(ui, style);
+        if (!forcedStyle.isEmpty()) {
+            ConfigurationUtil.merge(ui, style);
+        }
+    }
+
+    private ConfigurationSection getUIStyle(String name) {
+        ConfigurationSection style = uiStyles.get(name);
+        if (style == null) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Unknown UI style: " + name
+                + "; add its YAML file under plugins/UltimateShop/ui");
+        }
+        return style;
     }
 
     private void initShopConfigs() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "shops");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "shops");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
                 shopConfigs.put(substring,
-                        new ObjectShop(substring, YamlConfiguration.loadConfiguration(file)));
+                    new ObjectShop(substring, YamlConfiguration.loadConfiguration(file)));
                 TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fLoaded shop: " + fileName + "!");
             }
         }
     }
 
     private void initSharedUseTimesConfigs() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "shared_use_times");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "shared_use_times");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
                 sharedUseTimesMap.put(substring, new ObjectSharedUseTimes(substring, YamlConfiguration.loadConfiguration(file)));
                 TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fLoaded shared use times setting: " + fileName + "!");
+            }
+        }
+    }
+
+    private void initSharedPrices() {
+        File directory = new File(UltimateShop.instance.getDataFolder(), "shared_prices");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
+        }
+        for (File file : CommonUtil.getYamlFiles(directory)) {
+            String fileName = file.getName();
+            if (fileName.endsWith(".yml")) {
+                String id = file.getName().substring(0, fileName.length() - 4);
+                sharedPrices.put(id, new ObjectSharedPrice(id, YamlConfiguration.loadConfiguration(file)));
+                TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fLoaded shared price setting: " + fileName + "!");
             }
         }
     }
@@ -143,11 +219,12 @@ public class ConfigManager extends AbstractManager {
         initTypedMenuConfigs(FAVOURITE_MENU_FOLDER, MenuType.Favourite);
         initTypedMenuConfigs(ITEM_SELL_MENU_FOLDER, MenuType.ItemSell);
 
-        File dir = new File(UltimateShop.instance.getDataFolder(), COMMON_MENU_FOLDER);
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), COMMON_MENU_FOLDER);
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
@@ -160,12 +237,12 @@ public class ConfigManager extends AbstractManager {
                 YamlConfiguration menuConfig = YamlConfiguration.loadConfiguration(file);
                 String menuType = menuConfig.getString("menu-type", "");
                 if (menuType.equalsIgnoreCase("search")
-                        || ConfigManager.configManager.getStringList("menu.search-gui.menu").contains(substring)) {
+                    || ConfigManager.configManager.getStringList("menu.search-gui.menu").contains(substring)) {
                     if (!UltimateShop.freeVersion) {
                         new ObjectSearchMenu(substring, menuConfig);
                     }
                 } else if (menuType.equalsIgnoreCase("favourite") || menuType.equalsIgnoreCase("favorite")  ||
-                        ConfigManager.configManager.getStringList("menu.favourite-gui.menu").contains(substring)) {
+                    ConfigManager.configManager.getStringList("menu.favourite-gui.menu").contains(substring)) {
                     if (!UltimateShop.freeVersion) {
                         new ObjectFavouriteMenu(substring, menuConfig);
                     }
@@ -179,14 +256,15 @@ public class ConfigManager extends AbstractManager {
     }
 
     private void initTypedMenuConfigs(String folderName, MenuType menuType) {
-        File dir = new File(UltimateShop.instance.getDataFolder(), folderName);
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), folderName);
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
         if (UltimateShop.freeVersion && menuType != MenuType.ItemSell) {
             return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (!fileName.endsWith(".yml")) {
                 continue;
@@ -206,11 +284,12 @@ public class ConfigManager extends AbstractManager {
     }
 
     private void initSellStickConfigs() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "sell_sticks");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "sell_sticks");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
@@ -220,11 +299,12 @@ public class ConfigManager extends AbstractManager {
     }
 
     private void initSellChestConfigs() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "sell_chests");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "sell_chests");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
@@ -234,38 +314,27 @@ public class ConfigManager extends AbstractManager {
     }
 
     private void initRandomPlaceholder() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "random_placeholders");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "placeholders/random_placeholders");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
                 randomPlaceholders.put(substring, new ObjectRandomPlaceholder(substring, YamlConfiguration.loadConfiguration(file)));
             }
         }
-
-        // Legacy Support
-        if (randomPlaceholders.isEmpty()) {
-            ConfigurationSection tempVal1 = config.getConfigurationSection("placeholder.random");
-            if (tempVal1 == null) {
-                return;
-            }
-            for (String key : tempVal1.getKeys(false)) {
-                if (!randomPlaceholders.containsKey(key)) {
-                    randomPlaceholders.put(key, new ObjectRandomPlaceholder(key, tempVal1.getConfigurationSection(key)));
-                }
-            }
-        }
     }
 
     private void initConditionalPlaceholder() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "conditional_placeholders");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "placeholders/conditional_placeholders");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
@@ -275,41 +344,24 @@ public class ConfigManager extends AbstractManager {
     }
 
     private void initCustomPlaceholder() {
-        File dir = new File(UltimateShop.instance.getDataFolder(), "custom_placeholders");
-        if (!dir.exists()) {
-            dir.mkdir();
+        File directory = new File(UltimateShop.instance.getDataFolder(), "placeholders/custom_placeholders");
+        if (!directory.exists() && !directory.mkdirs()) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Could not create directory: " + directory);
+            return;
         }
-        for (File file : CommonUtil.getYamlFiles(dir)) {
+        for (File file : CommonUtil.getYamlFiles(directory)) {
             String fileName = file.getName();
             if (fileName.endsWith(".yml")) {
                 String substring = fileName.substring(0, fileName.length() - 4);
+                if (UltimateShop.freeVersion && customPlaceholders.size() >= 5) {
+                    ErrorManager.errorManager.sendErrorMessage("§cError: Free version can only create up to " +
+                            "5 custom placeholders, if you want to more, please consider purchase the premium version.");
+                    break;
+                }
                 customPlaceholders.put(substring, new ObjectCustomPlaceholder(substring, YamlConfiguration.loadConfiguration(file)));
+                TextUtil.sendMessage(null, TextUtil.pluginPrefix() + " §fLoaded custom placeholder: " + fileName + "!");
             }
         }
-    }
-
-    public void loadEditorEnableConfirmConfig() {
-        editorEnableConfirmFile = new File(UltimateShop.instance.getDataFolder(), "editor-enable-confirm.yml");
-        if (!editorEnableConfirmFile.exists()) {
-            UltimateShop.instance.saveResource("editor-enable-confirm.yml", false);
-        }
-        editorEnableConfirmConfig = YamlConfiguration.loadConfiguration(editorEnableConfirmFile);
-    }
-
-    public File getEditorEnableConfirmFile() {
-        if (editorEnableConfirmFile == null) {
-            loadEditorEnableConfirmConfig();
-        }
-        return editorEnableConfirmFile;
-    }
-
-    public boolean isEditorConfirmedEnabled() {
-        loadEditorEnableConfirmConfig();
-        return editorEnableConfirmConfig.getBoolean("confirmations.understand-testing-status")
-                && editorEnableConfirmConfig.getBoolean("confirmations.backed-up-data-folder")
-                && editorEnableConfirmConfig.getBoolean("confirmations.read-related-wiki")
-                && editorEnableConfirmConfig.getBoolean("confirmations.accept-possible-errors")
-                && editorEnableConfirmConfig.getBoolean("confirmations.enable-editor");
     }
 
     public ObjectShop getShop(String fileName) {
@@ -403,6 +455,22 @@ public class ConfigManager extends AbstractManager {
         return config.getDouble(path, defaultValue);
     }
 
+    public double getGlyphWidth(int code, boolean ore, boolean bold) {
+        if (glyphRules.isEmpty()) {
+            return 0;
+        }
+        Double width = glyphRule(ore ? "ore.width" : "shared.width", code);
+        if (width.isNaN()) {
+            width = glyphRule("shared.width", code);
+        }
+        return bold ? width + glyphRule(ore ? "ore.bold-extra" : "shared.bold-extra", code) : width;
+    }
+
+    private Double glyphRule(String path, int code) {
+        int codePoint = Math.max(0, Math.min(code, Character.MAX_CODE_POINT));
+        return glyphRules.get(path).floorEntry(codePoint).getValue();
+    }
+
     public ConfigurationSection getSection(String path) {
         return config.getConfigurationSection(path);
     }
@@ -449,21 +517,95 @@ public class ConfigManager extends AbstractManager {
     }
 
     public String getClickAction(ClickType type, AbstractButton button) {
-        ConfigurationSection tempVal1 = button.getButtonConfig().getConfigurationSection("click-event");;
-        if (tempVal1 == null) {
-            tempVal1 = config.getConfigurationSection("menu.click-event");
-            if (tempVal1 == null) {
-                return "none";
+        return findClickAction(type, getClickEventSection(button));
+    }
+
+    public String getClickAction(ClickType type, AbstractButton button, Player player) {
+        if (type == ClickType.RIGHT) {
+            String arcMenuAction = getArcMenuRightClickAction(button, player);
+            if (arcMenuAction != null) {
+                return arcMenuAction;
             }
         }
-        for (String s : tempVal1.getKeys(false)) {
-            for (String t : tempVal1.getString(s).split(";;")) {
-                if (t.equals(type.name())){
-                    return s;
+        String bedrockAction = getBedrockClickAction(button, player);
+        if (bedrockAction != null) {
+            return type == ClickType.LEFT ? bedrockAction : "none";
+        }
+        return findClickAction(type, getClickEventSection(button));
+    }
+
+    public String getArcMenuRightClickAction(AbstractButton button, Player player) {
+        if (player == null || !(button instanceof ObjectItem || button instanceof ObjectCopyItem)
+            || MenuStatusManager.menuStatusManager == null) {
+            return null;
+        }
+        var gui = MenuStatusManager.menuStatusManager.getOpeningGUI(player);
+        if (!(gui instanceof ArcMenuGUI) || gui.getMenu() == null) {
+            return null;
+        }
+        return gui.getMenu().getString("ui.renderers.arcmenu.right-click-action",
+            getString("menu.ui.renderers.arcmenu.right-click-action", "select-amount"));
+    }
+
+    private String findClickAction(ClickType type, ConfigurationSection section) {
+        if (section != null) {
+            for (String action : section.getKeys(false)) {
+                String clicks = section.getString(action);
+                if (clicks == null || section.isConfigurationSection(action)) {
+                    continue;
+                }
+                for (String click : clicks.split(";;")) {
+                    if (click.trim().equals(type.name())) {
+                        return action;
+                    }
                 }
             }
         }
         return "none";
+    }
+
+    private String getBedrockClickAction(AbstractButton button, Player player) {
+        // Quantity menu confirmation controls keep their own click rules.
+        if (player == null || !(button instanceof ObjectItem || button instanceof ObjectCopyItem)
+            || !CommonUtil.isBedrockPlayer(player)) {
+            return null;
+        }
+        ConfigurationSection settings = button.getButtonConfig();
+        String action = settings == null ? null : settings.getString("bedrock.click-event");
+        if (action == null && button instanceof ObjectCopyItem copy) {
+            action = copy.getTargetItem().getButtonConfig().getString("bedrock.click-event");
+        }
+        if (action == null) {
+            ObjectItem item = button instanceof ObjectItem product
+                ? product : ((ObjectCopyItem) button).getTargetItem();
+            Object configured = getMenuRendererSetting(
+                item.getShopObject().getShopMenuObject().getConfig(), "form", "click-event", null);
+            action = configured instanceof String value ? value : null;
+        }
+        return action == null || action.isBlank() ? null : action.trim();
+    }
+
+    public boolean hasBedrockClickEvent(AbstractButton button, Player player) {
+        return getBedrockClickAction(button, player) != null;
+    }
+
+    private ConfigurationSection getClickEventSection(AbstractButton button) {
+        ConfigurationSection section;
+        ConfigurationSection settings = button.getButtonConfig();
+        section = settings == null ? null : settings.getConfigurationSection("click-event");
+        if (section == null && button instanceof ObjectCopyItem copy) {
+            section = copy.getTargetItem().getButtonConfig().getConfigurationSection("click-event");
+        }
+        return section == null ? config.getConfigurationSection("menu.click-event") : section;
+    }
+
+    public boolean containsClickAction(String clickEvent, AbstractButton button, Player player) {
+        for (ClickType type : ClickType.values()) {
+            if (clickEvent.equals(getClickAction(type, button, player))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public boolean containsClickAction(String clickEvent) {
@@ -531,4 +673,215 @@ public class ConfigManager extends AbstractManager {
     public Collection<ObjectSellChest> getSellChests() {
         return sellChestMap.values();
     }
+
+    public void applyMenuUI(ConfigurationSection menu) {
+        applyMenuUI(menu, true);
+    }
+
+    public void applyMenuUI(ConfigurationSection menu, boolean supportsOre) {
+        ConfigurationSection ui = menu.getConfigurationSection("ui");
+        if (ui == null) {
+            ui = menu.createSection("ui");
+        }
+        ConfigurationSection defaults = config.getConfigurationSection("menu.ui");
+        String globalStyle = config.getString("menu.ui.style", "classic");
+        String forcedStyle = getForcedMenuUIStyle();
+        String styleName = forcedStyle.isEmpty() ? ui.getString("style", globalStyle) : forcedStyle;
+        if (!styleName.equals(globalStyle)) {
+            ConfigurationSection style = getUIStyle(styleName);
+            if (style != null) {
+                YamlConfiguration styledDefaults = new YamlConfiguration();
+                ConfigurationUtil.merge(styledDefaults, defaults);
+                ConfigurationUtil.merge(styledDefaults, style);
+                defaults = styledDefaults;
+            }
+        }
+        if (!supportsOre && defaults != null) {
+            YamlConfiguration graphicalDefaults = new YamlConfiguration();
+            ConfigurationUtil.merge(graphicalDefaults, defaults);
+            graphicalDefaults.set("renderers.ore", null);
+            graphicalDefaults.set("products.card.lore-lines", null);
+            graphicalDefaults.set("products.card.description-lines", null);
+            defaults = graphicalDefaults;
+        }
+        ConfigurationUtil.mergeMissing(ui, defaults);
+        if (!forcedStyle.isEmpty() && uiStyles.containsKey(forcedStyle)) {
+            ConfigurationUtil.merge(ui, defaults);
+            ui.set("style", forcedStyle);
+        }
+    }
+
+    private String getForcedMenuUIStyle() {
+        if (getForcedMenuUIMode().isEmpty()) {
+            return "";
+        }
+        return config.getString("menu.force-ui.style", "").trim();
+    }
+
+    public Object getMenuRendererSetting(
+        ConfigurationSection menu, String renderer, String path, Object fallback) {
+        String forced = getForcedMenuUIMode();
+        if (path.equals("enabled") && !forced.isEmpty()) {
+            return renderer.equals("dialog")
+                ? List.of("dialog", "ore", "item-action-list").contains(forced) : renderer.equals(forced);
+        }
+        String key = (renderer.equals("form") ? "bedrock" : renderer) + "." + path;
+        Object global = config.get("menu." + key, fallback);
+        return menu == null ? global : menu.get(key, global);
+    }
+
+    public boolean getMenuRendererBoolean(
+        ConfigurationSection menu, String renderer, String path, boolean fallback) {
+        return Boolean.TRUE.equals(getMenuRendererSetting(menu, renderer, path, fallback));
+    }
+
+    public String getMenuRendererText(
+        ConfigurationSection menu, Player player, String renderer, String path,
+        String fallback, String... replacements) {
+        Object value = getMenuRendererSetting(menu, renderer, path, fallback);
+        String text = value instanceof String configured ? configured : fallback;
+        if (text.equalsIgnoreCase("{lang}")) {
+            String languageRenderer = renderer.equals("form") ? "bedrock" : renderer;
+            text = LanguageManager.languageManager.getStringText(
+                player, "override-lang.menu." + languageRenderer + "." + path, fallback);
+        }
+        if (text.contains("{plugin_folder}")) {
+            text = text.replace("{plugin_folder}", String.valueOf(UltimateShop.instance.getDataFolder()));
+        }
+        return CommonUtil.modifyString(player, text, replacements);
+    }
+
+    public String getDialogLayout(ConfigurationSection menu) {
+        String forced = getForcedMenuUIMode();
+        if (forced.equals("ore") || forced.equals("item-action-list")) {
+            return forced;
+        }
+        String layout = String.valueOf(getMenuRendererSetting(menu, "dialog", "layout", "multi-action"));
+        return forced.equals("dialog") && layout.equalsIgnoreCase("ore") ? "multi-action" : layout;
+    }
+
+    public boolean isMenuDialogEnabled(ConfigurationSection menu) {
+        String forced = getForcedMenuUIMode();
+        if (!forced.isEmpty()) {
+            return List.of("dialog", "ore", "item-action-list").contains(forced);
+        }
+        return config.getBoolean("menu.dialog.enabled", false)
+            && (menu == null || menu.getBoolean("dialog.enabled", true));
+    }
+
+    public String getForcedMenuUIMode() {
+        if (!config.getBoolean("menu.force-ui.enabled", false)) {
+            return "";
+        }
+        String mode = config.getString("menu.force-ui.type", "inventory").trim().toLowerCase(Locale.ROOT);
+        return List.of("inventory", "arcmenu", "dialog", "ore", "item-action-list", "form").contains(mode) ? mode : "";
+    }
+
+    public String getMenuContent(ConfigurationSection menu, String renderer) {
+        if (menu == null) {
+            return "";
+        }
+        String key = renderer.equals("form") ? "bedrock.content"
+            : renderer.equals("arcmenu") ? "arcmenu.content" : "dialog.content";
+        return menu.getString(key, menu.getString("content", ""));
+    }
+
+    public String getMenuUIMode(ConfigurationSection menu, String client) {
+        String forced = getForcedMenuUIMode();
+        if (!forced.isEmpty()) {
+            if (client.equals("bedrock")) {
+                return forced.equals("form") ? "form" : "inventory";
+            }
+            return forced.equals("form") ? "inventory" : forced.equals("item-action-list") ? "dialog" : forced;
+        }
+        if (client.equals("bedrock")) {
+            return config.getBoolean("menu.bedrock.enabled", true)
+                && (menu == null || menu.getBoolean("bedrock.enabled", true))
+                ? "form" : "inventory";
+        }
+        if (config.getBoolean("menu.arcmenu.enabled", false)
+            && menu != null && menu.getBoolean("arcmenu.enabled", false)) {
+            return "arcmenu";
+        }
+        if (config.getBoolean("menu.dialog.enabled", false)
+            && (menu == null || menu.getBoolean("dialog.enabled", true))) {
+            return "ore".equalsIgnoreCase(getDialogLayout(menu)) ? "ore" : "dialog";
+        }
+        return "inventory";
+    }
+
+    public Object getProductUISetting(
+        ConfigurationSection menu, ConfigurationSection product, String path, Object fallback) {
+        if (product != null && product.contains("ui." + path)) {
+            return product.get("ui." + path);
+        }
+        Object global = config.get("menu.ui.products." + path, fallback);
+        return menu == null ? global : menu.get("ui.products." + path, global);
+    }
+
+
+    private Map<String, NavigableMap<Integer, Double>> compileGlyphRules(ConfigurationSection config) {
+        return Map.of(
+            "shared.width", compileGlyphRule(config, "shared.width", 1, true),
+            "shared.bold-extra", compileGlyphRule(config, "shared.bold-extra", 1, true),
+            "ore.width", compileGlyphRule(config, "ore.width", 1, false),
+            "ore.bold-extra", compileGlyphRule(config, "ore.bold-extra", 4, true));
+    }
+
+    private NavigableMap<Integer, Double> compileGlyphRule(ConfigurationSection config, String path, int precision,
+                                                          boolean requireFullCoverage) {
+        NavigableMap<Integer, Double> rules = new TreeMap<>();
+        rules.put(0, Double.NaN);
+        applyGlyphRules(rules, config, path, precision);
+        if (requireFullCoverage && rules.headMap(Character.MAX_CODE_POINT, true).containsValue(Double.NaN)) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: glyph-widths.yml " + path + " must cover U+0000-U+10FFFF");
+        }
+        return rules;
+    }
+
+    private void applyGlyphRules(NavigableMap<Integer, Double> rules, ConfigurationSection config, String path, int precision) {
+        ConfigurationSection section = config.getConfigurationSection(path);
+        if (section == null) {
+            if (config.contains(path)) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: glyph-widths.yml " + path
+                        + " must be a mapping of Unicode ranges to pixel widths");
+            }
+            return;
+        }
+        for (Map.Entry<String, Object> rule : section.getValues(false).entrySet()) {
+            Matcher matcher = GLYPH_RANGE.matcher(rule.getKey());
+            if (!matcher.matches()) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: glyph-widths.yml " + path
+                        + " has an invalid Unicode range: " + rule.getKey());
+                continue;
+            }
+            int first = Integer.parseInt(matcher.group(1), 16);
+            int last = matcher.group(2) == null ? first : Integer.parseInt(matcher.group(2), 16);
+            if (last > Character.MAX_CODE_POINT || first > last) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: glyph-widths.yml " + path
+                        + " has an invalid Unicode range: " + rule.getKey());
+                continue;
+            }
+            double value = rule.getValue() instanceof Number number ? number.doubleValue() : Double.NaN;
+            if (!Double.isFinite(value) || value < 0 || value > 1999 || value * precision != Math.rint(value * precision)) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: glyph-widths.yml " + path
+                        + " has an invalid pixel width for " + rule.getKey());
+                continue;
+            }
+            // Preserve the previous width immediately after the replaced range.
+            double nextValue = rules.floorEntry(last + 1).getValue();
+            rules.subMap(first, true, last, true).clear();
+            rules.put(first, value);
+            rules.put(last + 1, nextValue);
+        }
+    }
+
+    public Collection<String> getSharedPriceIds() {
+        return List.copyOf(sharedPrices.keySet());
+    }
+
+    public ObjectSharedPrice getSharedPrice(String id) {
+        return id == null ? null : sharedPrices.get(id);
+    }
+
 }

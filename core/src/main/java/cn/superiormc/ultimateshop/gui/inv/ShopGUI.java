@@ -1,26 +1,30 @@
 package cn.superiormc.ultimateshop.gui.inv;
 
 import cn.superiormc.ultimateshop.UltimateShop;
-
-import cn.superiormc.ultimateshop.gui.form.FormShopGUI;
-import cn.superiormc.ultimateshop.objects.caches.ObjectCache;
 import cn.superiormc.ultimateshop.gui.InvGUI;
+import cn.superiormc.ultimateshop.gui.arc.ArcMenuBridge;
+import cn.superiormc.ultimateshop.gui.dialog.DialogOreGUI;
 import cn.superiormc.ultimateshop.gui.dialog.DialogShopGUI;
+import cn.superiormc.ultimateshop.gui.form.FormShopGUI;
 import cn.superiormc.ultimateshop.managers.CacheManager;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
 import cn.superiormc.ultimateshop.objects.ObjectShop;
-import cn.superiormc.ultimateshop.objects.ObjectThingRun;
+import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
 import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
+import cn.superiormc.ultimateshop.objects.caches.ObjectCache;
 import cn.superiormc.ultimateshop.objects.caches.ObjectUseTimesCache;
 import cn.superiormc.ultimateshop.objects.caches.UseTimesStorageKey;
 import cn.superiormc.ultimateshop.objects.menus.MenuSender;
 import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
+import cn.superiormc.ultimateshop.objects.menus.ObjectShopMenu;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.Inventory;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -30,12 +34,13 @@ public class ShopGUI extends InvGUI {
 
     private final ObjectMenu shopMenu;
 
-    private final boolean bypass;
+    private int page;
+
+    private int pageCount = 1;
 
     private ShopGUI(Player owner, ObjectShop shop, ObjectMenu shopMenu, boolean bypass) {
-        super(owner);
+        super(owner, bypass);
         this.shop = shop;
-        this.bypass = bypass;
         this.shopMenu = shopMenu;
     }
 
@@ -45,16 +50,16 @@ public class ShopGUI extends InvGUI {
         ObjectCache tempVal2 = CacheManager.cacheManager.serverCache;
         if (tempVal1 == null) {
             LanguageManager.languageManager.sendStringText(player,
-                    "error.player-not-found",
-                    "player",
-                    player.getName());
+                "error.player-not-found",
+                "player",
+                player.getName());
             return;
         }
-        if (!bypass && !shopMenu.getCondition().getAllBoolean(new ObjectThingRun(player))) {
+        if (!canDisplayMenu()) {
             LanguageManager.languageManager.sendStringText(player,
-                    "menu-condition-not-meet",
-                    "menu",
-                    shop.getShopMenu());
+                "menu-condition-not-meet",
+                "menu",
+                shop.getShopMenu());
             return;
         }
         for (ObjectItem tempVal5 : shop.getProductListNotHidden(player)) {
@@ -67,7 +72,16 @@ public class ShopGUI extends InvGUI {
                 tempVal4.refreshTimes();
             }
         }
-        menuButtons = shopMenu.getMenu(MenuSender.of(player));
+        MenuSender sender = MenuSender.of(player, "inventory");
+        ObjectShopMenu paginatedMenu = shopMenu instanceof ObjectShopMenu menu && menu.hasInventoryPagination() ? menu : null;
+        if (paginatedMenu != null) {
+            List<AbstractButton> products = paginatedMenu.getPageProducts(sender);
+            pageCount = paginatedMenu.getPageCount(products.size());
+            page = Math.min(page, pageCount - 1);
+            menuButtons = paginatedMenu.getInventoryPage(sender, products, page);
+        } else {
+            menuButtons = shopMenu.getMenu(sender);
+        }
         menuItems = getMenuItems(player);
 
         ObjectMenu menu = shop.getShopMenuObject();
@@ -76,6 +90,9 @@ public class ShopGUI extends InvGUI {
             if (Objects.isNull(inv)) {
                 inv = UltimateShop.methodUtil.createNewInv(player, shop.getShopMenuObject().getInt("size", 54), title, this);
             }
+        }
+        if (paginatedMenu != null) {
+            inv.clear();
         }
         for (int slot : menuButtons.keySet()) {
             inv.setItem(slot, menuItems.get(slot));
@@ -87,9 +104,20 @@ public class ShopGUI extends InvGUI {
         if (menuButtons.get(slot) == null) {
             return true;
         }
+        if (shopMenu instanceof ObjectShopMenu menu) {
+            int direction = menu.getPageDirection(slot);
+            if (direction != 0) {
+                int nextPage = page + direction;
+                if (nextPage >= 0 && nextPage < pageCount) {
+                    page = nextPage;
+                    constructGUI();
+                }
+                return true;
+            }
+        }
         if (menuButtons.get(slot) instanceof ObjectItem itemButton) {
             itemButton.clickEvent(type, player);
-            if (ConfigManager.configManager.getBooleanOrDefault("menu.shop.click-update", "menu.menu-update.click-update")) {
+            if (ConfigManager.configManager.getBoolean("menu.menu-update.click-update")) {
                 constructGUI();
             } else {
                 updateSharedUseTimesSlots(itemButton, slot);
@@ -97,7 +125,7 @@ public class ShopGUI extends InvGUI {
             return true;
         }
         menuButtons.get(slot).clickEvent(type, player);
-        if (ConfigManager.configManager.getBooleanOrDefault("menu.shop.click-update", "menu.menu-update.click-update")) {
+        if (ConfigManager.configManager.getBoolean("menu.menu-update.click-update")) {
             constructGUI();
         } else {
             updateSlot(slot);
@@ -107,7 +135,7 @@ public class ShopGUI extends InvGUI {
 
     @Override
     public ObjectMenu getMenu() {
-        return shop.getShopMenuObject();
+        return shopMenu;
     }
 
     public void updateSlot(int slot) {
@@ -143,29 +171,36 @@ public class ShopGUI extends InvGUI {
         ObjectMenu shopMenu = shop.getShopMenuObject();
         if (shopMenu == null) {
             LanguageManager.languageManager.sendStringText(player,
-                    "error.shop-does-not-have-menu",
-                    "shop",
-                    shop.getShopName());
+                "error.shop-does-not-have-menu",
+                "shop",
+                shop.getShopName());
             return;
         }
         if (shopMenu.menuConfigs == null) {
             LanguageManager.languageManager.sendStringText(player,
-                    "error.shop-menu-not-found",
-                    "shop",
-                    shop.getShopName(),
-                    "menu",
-                    shop.getShopMenu());
+                "error.shop-menu-not-found",
+                "shop",
+                shop.getShopName(),
+                "menu",
+                shop.getShopMenu());
             return;
         }
         if (UltimateShop.useGeyser &&
-                shopMenu.isUseGeyser() &&
-                CommonUtil.isBedrockPlayer(player)) {
+            shopMenu.isUseGeyser() &&
+            CommonUtil.isBedrockPlayer(player)) {
             FormShopGUI formShopGUI = new FormShopGUI(player, shop, shopMenu, bypass);
             formShopGUI.openGUI(reopen);
             return;
         }
-        if (shopMenu.isUseDialog()) {
-            new DialogShopGUI(player, shop, shopMenu, bypass).openGUI(reopen);
+        if (ArcMenuBridge.arcMenuBridge.open(player, shopMenu, shop, bypass, reopen)) {
+            return;
+        }
+        if (shopMenu.isUseDialog(player)) {
+            if ("ore".equalsIgnoreCase(shopMenu.getDialogLayout())) {
+                new DialogOreGUI(player, shopMenu, shop, bypass).openGUI(reopen);
+            } else {
+                new DialogShopGUI(player, shop, shopMenu, bypass).openGUI(reopen);
+            }
             return;
         }
 

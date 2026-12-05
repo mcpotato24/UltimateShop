@@ -1,153 +1,87 @@
-# 💬Dialog Menus - Premium
+﻿# 💬Native Dialog UI - Premium
 
-{% hint style="info" %}
-## Dialog Menu share same menu files with bedrock menus and classic inventory menus. We can auto translate the menu into 3 different types, you do not need any manually change.
-{% endhint %}
+Native Dialog uses the **Paper 1.21.9+** Dialog API to present native action buttons or item-action lists to Java players. Native dialog layouts **do not require an Ore resource pack** (Ore is a separate graphical layout built on top of the dialog transport).
 
-## Requirements
+## Enable Native Dialog
 
-Dialog menus use Minecraft's native Dialog UI and require Paper 1.21.9 or newer and plugin version 4.7.0 or newer.
+Configure global defaults in `config.yml`:
 
-Because plugin has a feature called close action, but client close the dialog UI will not send any packet to server, so dialog menus in this plugin do not support closed by ESC, <mark style="color:red;">**you have to provide at least one button to let player close the UI with**</mark> [<mark style="color:red;">**close**</mark>](../format/action-format.md#close) <mark style="color:red;">**action.**</mark>
-
-## Enabling Dialog Menus
-
-Enable the global feature in `config.yml`:
-
-```yml
+```yaml
 menu:
   dialog:
-    enabled: true # <--- Set it to true
-```
-
-Add a Dialog section to each menu that should use it:
-
-```yml
-dialog:
-  enabled: true # <--- Set it to true.
-  content: '<gray>Select a product or action.'
-  # multi-action (default) or item-action-list
-  layout: multi-action
-  button-width: 150
-  columns: 2
-```
-
-After enable, dialog menus will override the classic inventory menu, some menu types does not support dialog menu.
-
-## Extra options for dialog menus
-
-You can add those extra options for menu configs. For example:
-
-<pre class="language-yml"><code class="lang-yml">title: '{shop-name}'
-size: 54
-
-# Added line
-<strong>dialog:
-</strong>  enabled: true
-  content: '&#x3C;gray>Select a category.'
-  button-width: 180
-  columns: 2
-</code></pre>
-
-A display item with an empty name does not create a Dialog button.
-
-* enabled: Uses Dialog for this menu. The global option must also be enabled.
-* content: Body shown below the title. Supports language placeholders and MiniMessage.
-*   layout: `multi-action` (default) displays normal action buttons. `item-action-list` displays menu buttons as an inventory-style icon with its clickable label on the right. A button whose `actions` contains a direct `type: close` is automatically used as the footer, so it can reliably run `close-actions`. If none exists, a footer button using `menu.dialog.default-button` is generated as a fallback. This requires Paper 1.21.9+ and Java clients.
-
-    `item-action-list` is always a single vertical column because it uses Minecraft item body components. `dialog.columns` applies only to `multi-action` buttons.
-
-A picture of item-action-list type of button menu provided below:
-
-<figure><img src="../.gitbook/assets/a4fa41db9c5e6de6003b541c5d0339f9.png" alt=""><figcaption></figcaption></figure>
-
-Each button may override the menu layout with `buttons.<id>.dialog.layout`:
-
-```yml
-buttons:
-  close:
-    dialog:
-      layout: multi-action
-```
-
-Supported values are `multi-action` and `item-action-list`. When omitted, the button inherits `dialog.layout` from its menu.
-
-* button-width: Default to 150. Width of each action button.
-* columns: Default to 2. Number of button columns.
-
-## Sprite Icons
-
-### Automatic Sprites
-
-By default, buttons in dialog menus do not include any icons, it's boring for view, so we support you auto add sprite compoents at each button to display the item icon before each button.
-
-```yml
-menu:
-  dialog:
+    enabled: true
+    not-auto-close: true
     auto-add-sprite:
-      enabled: true # <--- Set this to true
+      enabled: true
+      auto-hide: true
       format: '<sprite:"{namespace}:{atlas}":{path}>'
 ```
 
-Before you use this feature, you have to download the material -> vanilla text path mapping, find the content in config.yml file:
+Save a Common menu as `menus/common_menus/categories.yml`:
 
 ```yaml
-  # Premium version only. Generates a Material -> vanilla texture path mapping from the Minecraft client assets.
-  minecraft-item-material-file:
-    enabled: false
-    generate-new-one: false
-    file: 'item-materials.json'
+title: '&8Categories'
+size: 9
+layout:
+  - '0000A0000'
+dialog:
+  enabled: true
+  layout: multi-action
+  content: '&7Choose a category'
+  button-width: 150
+  columns: 2
+arcmenu:
+  enabled: false
+buttons:
+  A:
+    display-item:
+      material: WHEAT
+      name: '&aFarming'
+    actions:
+      1:
+        type: shop_menu
+        shop: farming
 ```
 
-* Set both `enabled` and `generate-new-one` option to `true`.
-* Stop your server and restart it.
-* Plugin will auto download the file.
-* After successfully download, you need set `generate-new-one` to `false`. **If your server upgraded game version, you need delete old mapping file and regenerate new one.**
+Make sure the `farming` shop already exists. Run `/shop reload`, then run `/shop menu categories` on a supported Java 1.21.9+ client. Under normal selection, both global and menu `dialog.enabled` must be `true` (note: ArcMenu takes priority if also enabled and available; global `menu.force-ui` overrides switches).
 
-<figure><img src="../.gitbook/assets/image (17).png" alt=""><figcaption></figcaption></figure>
+## Native Layouts
 
-### Explicit Display Item Sprite
+| Menu `dialog.layout` | Result |
+| --- | --- |
+| `multi-action` | Native multi-action button grid |
+| `item-action-list` | Native item-action list |
+| `ore` | Ore graphical UI for supported menu types |
 
-Set a complete MiniMessage sprite under `display-item` to override the Material mapping:
+Root `layout` supplies entry order while ignoring empty spacer slots; individual entries can override native item-action behaviour via their own `dialog.layout`. Visibility uses `menu-visibility.dialog` or `menu-visibility.item-action-list` depending on the active layout.
 
-```yml
-display-item:
-  material: SUNFLOWER
-  name: '<yellow>Sunflower'
-  sprite: '<sprite:"minecraft:blocks":block/sunflower_front>'
-```
-
-The `sprite` value must be a complete MiniMessage expression beginning with `<sprite`, not only a texture path.
-
-{% hint style="info" %}
-We only support matching various icons through materials. If your item has custom textures or models, we recommend manually setting the dialog sprite, as mentioned earlier.
-{% endhint %}
-
-### Sprite in Product Message
-
-You can even use sprite in product message, set `display-item.auto-use-sprite-item-name` option to `true` in `config.yml` file then the product name in message will become a icon! Only supports vanilla items.
-
-<figure><img src="../.gitbook/assets/image (18).png" alt=""><figcaption></figcaption></figure>
+To hide a button's sprite icon, add this at the button root (not inside `display-item` or `ui`):
 
 ```yaml
-display-item:
-  # Require Paper 1.21.9+ version, only supports Java players.
-  auto-use-sprite-item-name: true
+dialog:
+  show-sprite: false
 ```
 
-### Global Text Options
+Global `auto-add-sprite.auto-hide: true` prevents duplicate sprites when an entry already displays an item icon.
 
-The following options are under `menu.dialog` in `config.yml`:
+## Dialog Text & Controls
 
-* `default-button`: fallback close button when no custom actions exist
-* `not-auto-close`: keeps the product information Dialog open after a buy or sell action
-* `search.*`: search input and button labels
-* `buy-more.*`: amount selection labels
-* `info.display-item`: displays the product's display item as an item body in the product information Dialog
-* `info.*`: product information title and button labels
-* `favourite-edit.*`: favourite editing labels
+| Menu `dialog` Key | Purpose |
+| --- | --- |
+| `enabled` | Allows Dialog |
+| `layout` | Selects native layout or `ore` |
+| `content` | Dialog body (falls back to root `content`) |
+| `button-width`, `columns` | Native action button width and columns (defaults `150`, `2`) |
+| `not-auto-close` | Keeps supported info dialogs open after an action |
+| `default-button` | Fallback exit label |
+| `info.display-item`, `info.title` | Product info appearance |
+| `info.buttons.buy/sell/buy-more/sell-all/back` | Info action labels |
+| `buy-more.display-item/title/input/buttons.confirm` | Native quantity input flow |
+| `search.input`, `search.buttons.search` | Search controls |
+| `favourite-edit.title/content/buttons.*` | Favourite edit controls |
+| `details` | Ore product details label |
 
-These values support `{lang:...}` language references. Product information strings also support relevant placeholders such as `{item-name}` and `{amount}`.
+Shared text and behaviour options fall back to global `menu.dialog.*` (`content`, `button-width`, and `columns` are read from the menu itself; `auto-add-sprite` is global-only). All labels support language references and placeholders.
 
 ```yaml
   # Premium version only
@@ -278,3 +212,21 @@ Behavior:
 * When absent, tooltips keep the existing display-item content unchanged.
 * Lines support MiniMessage and PlaceholderAPI. Leading and trailing
   blank lines are trimmed; interior blank separator lines are kept.
+
+## Product & Quantity Flow
+
+Selecting a product shows its available actions filtered by click bindings, prices, and eligibility (`ui.products.actions` configures graphical cards, not native dialog buttons).
+
+When the selected Buy More menu enables `dialog.enabled` and the product supports `select-amount`, native quantity input opens (labels come from source shop `dialog.buy-more`); otherwise it falls back to Inventory Buy More. The chosen quantity and any per-open menu/cap overrides persist through input and confirmation.
+
+## Search & Favourites
+
+Search provides keyword input and result info, while Favourites provide browse and edit controls—neither converts physical input slots into native controls, and `dialog.layout: ore` resolves to native `multi-action`.
+
+<a id="ore-layout"></a>
+
+## Ore Layout
+
+Set `dialog.layout: ore` on a Common or Shop menu and configure graphical areas/placement under `ui` (requires [generating the resource pack](ore-menus-premium.md); native `button-width` and `columns` do not position Ore cards).
+
+[UI Modes](ui-overview.md) · [Buy More Menus](buy-more-menus.md) · [Search Menus](search-menus-premium.md) · [Favourite Menus](favourite-menus-premium.md)

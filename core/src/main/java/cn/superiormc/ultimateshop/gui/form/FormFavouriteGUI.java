@@ -20,6 +20,7 @@ import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
 import cn.superiormc.ultimateshop.utils.CommonUtil;
 import cn.superiormc.ultimateshop.utils.TextUtil;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.ClickType;
 import org.geysermc.cumulus.component.ButtonComponent;
 import org.geysermc.cumulus.form.SimpleForm;
 
@@ -54,6 +55,7 @@ public class FormFavouriteGUI extends FormGUI {
 
     @Override
     public void constructGUI() {
+        form = null;
         if (!bypass && !menu.getCondition().getAllBoolean(new ObjectThingRun(player))) {
             LanguageManager.languageManager.sendStringText(player,
                     "menu-condition-not-meet",
@@ -67,14 +69,14 @@ public class FormFavouriteGUI extends FormGUI {
                 ? new LinkedHashMap<>()
                 : cache.getResolvedFavouriteProducts(menu.getName());
 
-        menuButtons = menu.getMenu(MenuSender.of(player));
+        menuButtons = menu.getMenu(MenuSender.of(player, "form"));
         menuItems.clear();
         resultActions.clear();
         normalActions.clear();
         editModeComponent = null;
 
         SimpleForm.Builder builder = SimpleForm.builder();
-        builder.title(TextUtil.parse(player, CommonUtil.parseLang(player, menu.getString("title", "Favourite"))));
+        builder.title(TextUtil.parseLocalizedText(player, CommonUtil.parseLang(player, menu.getString("title", "Favourite"))));
 
         int displayed = 0;
         for (Map.Entry<FavouriteProductReference, ObjectItem> entry : favouriteProducts.entrySet()) {
@@ -111,11 +113,11 @@ public class FormFavouriteGUI extends FormGUI {
             }
         }
 
-        if (menu.getString("bedrock.content", null) != null) {
-            builder.content(TextUtil.parse(player, CommonUtil.parseLang(player, menu.getString("bedrock.content", ""))));
+        if (menu.getString("content", null) != null) {
+            builder.content(TextUtil.parseLocalizedText(player, CommonUtil.parseLang(player, menu.getString("content", ""))));
         }
 
-        builder.validResultHandler(response -> {
+        builder.validResultHandler((submittedForm, response) -> handleResponse(submittedForm, () -> {
             MenuStatusManager.menuStatusManager.removeOpenGUIStatus(player, this);
             ButtonComponent clickedButton = response.clickedButton();
             if (clickedButton == null) {
@@ -132,15 +134,15 @@ public class FormFavouriteGUI extends FormGUI {
                     openEditActionForm(resultButton);
                     return;
                 }
-                resultButton.getItem().clickEvent(org.bukkit.event.inventory.ClickType.LEFT, player);
+                new FormInfoGUI(player, resultButton.getItem()).openGUI(true);
                 return;
             }
             Integer slot = normalActions.get(clickedButton);
             if (slot != null && menuButtons.get(slot) != null) {
-                menuButtons.get(slot).clickEvent(org.bukkit.event.inventory.ClickType.LEFT, player);
+                menuButtons.get(slot).clickEvent(ClickType.LEFT, player);
             }
-        });
-        builder.closedOrInvalidResultHandler(response -> finishGUI());
+        }));
+        builder.closedOrInvalidResultHandler((submittedForm, response) -> handleResponse(submittedForm, this::finishGUI));
         form = builder.build();
     }
 
@@ -148,7 +150,7 @@ public class FormFavouriteGUI extends FormGUI {
         if (displayItem == null) {
             return null;
         }
-        ButtonComponent component = displayItem.parseToBedrockButton();
+        ButtonComponent component = displayItem.parseToBedrockButton(getMenu());
         if (component != null) {
             builder.button(component);
         }
@@ -157,31 +159,36 @@ public class FormFavouriteGUI extends FormGUI {
 
     private void openEditActionForm(ObjectFavouriteResultButton resultButton) {
         SimpleForm.Builder builder = SimpleForm.builder();
-        builder.title(TextUtil.parse(player, CommonUtil.parseLang(player,
-                ConfigManager.configManager.getStringWithLang(player,
-                        "menu.bedrock.favourite-edit.title",
-                        "Edit Favourite: {item-name}",
-                        "item-name", resultButton.getItem().getDisplayName(player)))));
-        builder.content(TextUtil.parse(player, CommonUtil.parseLang(player,
-                ConfigManager.configManager.getStringWithLang(player,
-                        "menu.bedrock.favourite-edit.content",
-                        "Choose how to edit this favourite entry.",
-                        "item-name", resultButton.getItem().getDisplayName(player),
-                        "index", String.valueOf(resultButton.getIndex() + 1)))));
+        builder.title(TextUtil.parseLocalizedText(player, CommonUtil.parseLang(player,
+                ConfigManager.configManager.getMenuRendererText(
+                    getMenu() == null ? null : getMenu().getConfig(),
+                    player, "form", "favourite-edit.title", "Edit Favourite: {item-name}", "item-name", resultButton.getItem().getDisplayName(player)))));
+        builder.content(TextUtil.parseLocalizedText(player, CommonUtil.parseLang(player,
+                ConfigManager.configManager.getMenuRendererText(
+                    getMenu() == null ? null : getMenu().getConfig(),
+                    player, "form", "favourite-edit.content", "Choose how to edit this favourite entry.", "item-name", resultButton.getItem().getDisplayName(player), "index", String.valueOf(resultButton.getIndex() + 1)))));
 
-        ButtonComponent moveForward = ButtonComponent.of(TextUtil.parse(player,
-                ConfigManager.configManager.getStringWithLang(player, "menu.bedrock.favourite-edit.buttons.forward", "Move Forward")));
-        ButtonComponent moveBackward = ButtonComponent.of(TextUtil.parse(player,
-                ConfigManager.configManager.getStringWithLang(player, "menu.bedrock.favourite-edit.buttons.backward", "Move Backward")));
-        ButtonComponent remove = ButtonComponent.of(TextUtil.parse(player,
-                ConfigManager.configManager.getStringWithLang(player, "menu.bedrock.favourite-edit.buttons.remove", "Remove")));
-        ButtonComponent back = ButtonComponent.of(TextUtil.parse(player,
-                ConfigManager.configManager.getStringWithLang(player, "menu.bedrock.favourite-edit.buttons.back", "Back")));
+        ButtonComponent moveForward = ButtonComponent.of(TextUtil.parseLocalizedText(player,
+                ConfigManager.configManager.getMenuRendererText(
+                    getMenu() == null ? null : getMenu().getConfig(),
+                    player, "form", "favourite-edit.buttons.forward", "Move Forward")));
+        ButtonComponent moveBackward = ButtonComponent.of(TextUtil.parseLocalizedText(player,
+                ConfigManager.configManager.getMenuRendererText(
+                    getMenu() == null ? null : getMenu().getConfig(),
+                    player, "form", "favourite-edit.buttons.backward", "Move Backward")));
+        ButtonComponent remove = ButtonComponent.of(TextUtil.parseLocalizedText(player,
+                ConfigManager.configManager.getMenuRendererText(
+                    getMenu() == null ? null : getMenu().getConfig(),
+                    player, "form", "favourite-edit.buttons.remove", "Remove")));
+        ButtonComponent back = ButtonComponent.of(TextUtil.parseLocalizedText(player,
+                ConfigManager.configManager.getMenuRendererText(
+                    getMenu() == null ? null : getMenu().getConfig(),
+                    player, "form", "favourite-edit.buttons.back", "Back")));
         builder.button(moveForward);
         builder.button(moveBackward);
         builder.button(remove);
         builder.button(back);
-        builder.validResultHandler(actionResponse -> {
+        builder.validResultHandler((submittedForm, actionResponse) -> handleResponse(submittedForm, () -> {
             MenuStatusManager.menuStatusManager.removeOpenGUIStatus(player, this);
             ObjectCache cache = CacheManager.cacheManager.getObjectCache(player);
             if (cache != null) {
@@ -200,12 +207,12 @@ public class FormFavouriteGUI extends FormGUI {
             }
             FormFavouriteGUI favouriteGUI = new FormFavouriteGUI(player, menu, true, true);
             favouriteGUI.openGUI(true);
-        });
-        builder.closedOrInvalidResultHandler(actionResponse -> {
+        }));
+        builder.closedOrInvalidResultHandler((submittedForm, actionResponse) -> handleResponse(submittedForm, () -> {
             MenuStatusManager.menuStatusManager.removeOpenGUIStatus(player, this);
             FormFavouriteGUI favouriteGUI = new FormFavouriteGUI(player, menu, true, true);
             favouriteGUI.openGUI(true);
-        });
+        }));
         form = builder.build();
         openGUI(true);
     }

@@ -1,9 +1,9 @@
 package cn.superiormc.ultimateshop.gui.form;
 
-import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.objects.caches.ObjectCache;
 import cn.superiormc.ultimateshop.gui.FormGUI;
 import cn.superiormc.ultimateshop.managers.CacheManager;
+import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
 import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.objects.ObjectShop;
@@ -14,7 +14,6 @@ import cn.superiormc.ultimateshop.objects.buttons.subobjects.ObjectDisplayItemSt
 import cn.superiormc.ultimateshop.objects.caches.ObjectUseTimesCache;
 import cn.superiormc.ultimateshop.objects.menus.MenuSender;
 import cn.superiormc.ultimateshop.objects.menus.ObjectMenu;
-import cn.superiormc.ultimateshop.utils.CommonUtil;
 import cn.superiormc.ultimateshop.utils.TextUtil;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -84,7 +83,7 @@ public class FormShopGUI extends FormGUI {
                 tempVal4.refreshTimes();
             }
         }
-        menuButtons = shop.getShopMenuObject().getMenu(MenuSender.of(player));
+        menuButtons = shop.getShopMenuObject().getMenu(MenuSender.of(player, "form"));
         SimpleForm.Builder tempVal5 = SimpleForm.builder();
         Map<Integer, AbstractButton> tempVal8 = new LinkedHashMap<>();
         Map<Integer, AbstractButton> tempVal7 = new LinkedHashMap<>();
@@ -100,28 +99,29 @@ public class FormShopGUI extends FormGUI {
         for (int slot : tempVal8.keySet()) {
             AbstractButton button = tempVal8.get(slot);
             ObjectDisplayItemStack displayItem = button.getDisplayItem(player, 1);
-            ButtonComponent tempVal6 = displayItem.parseToBedrockButton();
+            ButtonComponent tempVal6 = displayItem.parseToBedrockButton(getMenu());
             if (tempVal6 != null) {
                 tempVal5.button(tempVal6);
             }
             menuItems.put(tempVal6, slot);
         }
 
-        tempVal5.title(TextUtil.parse(player, shop.getShopMenuObject().getString("title", shop.getShopDisplayName())
+        tempVal5.title(TextUtil.parseLocalizedText(player, shop.getShopMenuObject().getString("title", shop.getShopDisplayName())
                 .replace("{shop-name}", shop.getShopDisplayName())));
-        tempVal5.validResultHandler(response -> {
+        tempVal5.validResultHandler((submittedForm, response) -> handleResponse(submittedForm, () -> {
             MenuStatusManager.menuStatusManager.removeOpenGUIStatus(player, this);
             AbstractButton button = menuButtons.get(menuItems.get(response.clickedButton()));
-            if (button instanceof ObjectItem item) {
+            if (button instanceof ObjectItem item && !ConfigManager.configManager.hasBedrockClickEvent(item, player)) {
                 FormInfoGUI infoGUI = new FormInfoGUI(player, item);
                 infoGUI.openGUI(true);
             } else {
                 button.clickEvent(ClickType.LEFT, player);
             }
-        });
-        tempVal5.closedOrInvalidResultHandler(response -> finishGUI());
-        if (getMenu().getString("bedrock.content", null) != null) {
-            tempVal5.content(TextUtil.parse(player, getMenu().getString("bedrock.content", "")));
+        }));
+        tempVal5.closedOrInvalidResultHandler((submittedForm, response) -> handleResponse(submittedForm, this::finishGUI));
+        String content = ConfigManager.configManager.getMenuContent(getMenu().getConfig(), "form");
+        if (!content.isEmpty()) {
+            tempVal5.content(TextUtil.parseLocalizedText(player, content));
         }
         form = tempVal5.build();
     }

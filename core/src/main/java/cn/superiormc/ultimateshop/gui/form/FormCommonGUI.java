@@ -1,6 +1,7 @@
 package cn.superiormc.ultimateshop.gui.form;
 
 import cn.superiormc.ultimateshop.gui.FormGUI;
+import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
 import cn.superiormc.ultimateshop.managers.MenuStatusManager;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
@@ -36,25 +37,26 @@ public class FormCommonGUI extends FormGUI {
                     commonMenu.getName());
             return;
         }
-        menuButtons = commonMenu.getMenu(MenuSender.of(player));
+        menuButtons = commonMenu.getMenu(MenuSender.of(player, "form"));
         SimpleForm.Builder tempVal2 = SimpleForm.builder();
         for (int slot : menuButtons.keySet()) {
             AbstractButton button = menuButtons.get(slot);
             ObjectDisplayItemStack displayItem = button.getDisplayItem(player, 1);
-            ButtonComponent tempVal1 = displayItem.parseToBedrockButton();
+            ButtonComponent tempVal1 = displayItem.parseToBedrockButton(getMenu());
             if (tempVal1 != null) {
                 tempVal2.button(tempVal1);
             }
             menuItems.put(tempVal1, slot);
         }
-        tempVal2.title(TextUtil.parse(player, commonMenu.getString("title", "Shop")));
-        tempVal2.validResultHandler(response -> {
+        tempVal2.title(TextUtil.parseLocalizedText(player, commonMenu.getString("title", "Shop")));
+        tempVal2.validResultHandler((submittedForm, response) -> handleResponse(submittedForm, () -> {
             menuButtons.get(menuItems.get(response.clickedButton())).clickEvent(ClickType.LEFT, player);
             MenuStatusManager.menuStatusManager.removeOpenGUIStatus(player, this);
-        });
-        tempVal2.closedOrInvalidResultHandler(response -> finishGUI());
-        if (commonMenu.getString("bedrock.content", null) != null) {
-            tempVal2.content(TextUtil.parse(player, getMenu().getString("bedrock.content", "")));
+        }));
+        tempVal2.closedOrInvalidResultHandler((submittedForm, response) -> handleResponse(submittedForm, this::finishGUI));
+        String content = ConfigManager.configManager.getMenuContent(getMenu().getConfig(), "form");
+        if (!content.isEmpty()) {
+            tempVal2.content(TextUtil.parseLocalizedText(player, content));
         }
         form = tempVal2.build();
     }

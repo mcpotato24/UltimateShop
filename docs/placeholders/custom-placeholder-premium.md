@@ -1,4 +1,4 @@
-# 🗯️Custom Placeholder - Premium
+# 🗯️Custom Placeholder
 
 
 
@@ -6,11 +6,15 @@
 This feature was added in version **4.5.26**, and still in **BETA** test.
 {% endhint %}
 
+{% hint style="info" %}
+The free version can create up to **5** custom placeholders; the premium version has no limit.
+{% endhint %}
+
 The main purpose of a custom placeholder is to record desired information, such as the quantity of same of material sold, or the earning. Simply modify the placeholder value using commands in the appropriate places to achieve the desired effect.
 
 ## Config
 
-All custom placeholder configs are stored in `custom_placeholders` folder. The file name is it's ID, for example: `example.yml` means it's ID is `example`. An example of it's config is like below:
+All custom placeholder configs are stored in `placeholders/custom_placeholders` folder. The file name is it's ID, for example: `example.yml` means it's ID is `example`. An example of it's config is like below:
 
 ```yaml
 type: number

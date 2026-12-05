@@ -7,7 +7,7 @@ settings:
   allow-favourite: true
 
 items:
-  A:
+  string:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -16,17 +16,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.4'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.8'
         placeholder: '{amount}$'
         start-apply: 0
-  B:
+  feather:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -35,17 +35,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.7'
         placeholder: '{amount}$'
         start-apply: 0
-  C:
+  gunpowder:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -54,17 +54,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '4.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2.5'
         placeholder: '{amount}$'
         start-apply: 0
-  D:
+  flint:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -73,17 +73,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.4'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.4'
         placeholder: '{amount}$'
         start-apply: 0
-  E:
+  bone:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -92,17 +92,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '1.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1'
         placeholder: '{amount}$'
         start-apply: 0
-  F:
+  ghast_tear:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -111,17 +111,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '28'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '16'
         placeholder: '{amount}$'
         start-apply: 0
-  G:
+  ink_sac:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -130,17 +130,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.4'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.4'
         placeholder: '{amount}$'
         start-apply: 0
-  H:
+  glow_ink_sac:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -149,17 +149,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '7.2'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '4.2'
         placeholder: '{amount}$'
         start-apply: 0
-  I:
+  spider_eye:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -168,17 +168,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.3'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.3'
         placeholder: '{amount}$'
         start-apply: 0
-  J:
+  rotten_flesh:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -187,17 +187,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '0.9'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '0.4'
         placeholder: '{amount}$'
         start-apply: 0
-  K:
+  leather:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -206,17 +206,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '3.5'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '2'
         placeholder: '{amount}$'
         start-apply: 0
-  L:
+  rabbit_hide:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -225,17 +225,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '2.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '1.6'
         placeholder: '{amount}$'
         start-apply: 0
-  M:
+  ender_pearl:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -244,17 +244,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '13'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '7.5'
         placeholder: '{amount}$'
         start-apply: 0
-  N:
+  slime_ball:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -263,17 +263,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '6.8'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '4'
         placeholder: '{amount}$'
         start-apply: 0
-  O:
+  magma_cream:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -282,13 +282,13 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '8.5'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '5'
         placeholder: '{amount}$'
         start-apply: 0

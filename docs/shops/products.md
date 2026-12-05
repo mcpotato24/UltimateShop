@@ -171,14 +171,15 @@ Click [here](shops.md) to see the detalied example of those general options.
 * sell-all: Set whether this product can use sell all feature. **Optional, default to true. (Added in 3.9.3)**
 * price-modifier: Enables global `sell.price-modifier` rules for this product. When enabled, the normal sell price is hidden and the product can only be sold through an item sell menu. Choosing `sell` or `sell-all` opens that menu; buy, amount-selection, and custom actions keep their normal behavior. Such products remain sellable in the item sell menu even when `sell-all` is false. See [Price Modifier](price-modifier.md). **Optional, default to false.**
 * shared-use-times: Please view [this page](shared-product-data-premium.md).
+* `buy-times-increment` and `sell-times-increment` control how much one trade adds to its counter. Set them under `items.<product ID>`, next to `products`. Each defaults to `1` and accepts a positive integer. For example, if diamonds and diamond blocks share a counter and a block counts as `9`, selling two blocks uses 18 uses of the shared diamond sell limit. With eight uses left, a player can still sell individual diamonds, while a block requires nine.
 *   hide-message: Whether we hide the messages that will send after player buy or sell this product. **Optional, default to false. (Added in 4.2.11)**
 
     <div data-gb-custom-block data-tag="hint" data-style="warning" class="hint hint-warning"><p>By default, only hide success buy or sell message, for fail message like limit reached or not enough money, you have 2 methods to hide them:</p><ul><li>Try <strong>also</strong> set <code>placeholder.click.enabled</code> option value to <code>true</code> in your <code>config.yml</code> file to hide them. This will display fail status at display item lore and will cost extra performance.</li><li>Try <strong>also</strong> set <code>force-display-fail-message</code> option value to <code>true</code> in your <code>config.yml</code> file. This way is recommended. (4.2.11+)</li></ul></div>
 * buy-prices/sell-prices/products: Please view [this page](products-config-single-thing/).
-* price-mode/product-mode: Support `ANY, ALL, CLASSIC_ANY, CLASSIC_ALL`.  Plase see [Mode](products.md#mode) to know more. **Required.**
-* buy-actions: The action will run after buy this product, use [Action Forma](../format/action-format.md)[t](../format/action-format.md) here. **Optional.**&#x20;
+* price-mode/product-mode: Supports `ANY`, `ALL`, `CLASSIC_ANY`, and `CLASSIC_ALL`. See [Mode](#mode). **Required.**
+* buy-actions: The action will run after buy this product, use [Action Format](../format/action-format.md) here. **Optional.**
 * sell-actions: The action will run after sell this product,  use [Action Format](../format/action-format.md) here. **Optional.**
-* fail-actions: The action will run if we fail to buy or sell this product,  use [Action Format](../format/action-format.md) here. **Optional.**&#x20;
+* fail-actions: The action will run if we fail to buy or sell this product,  use [Action Format](../format/action-format.md) here. **Optional.**
 * buy-conditions: The condition player need to meet to buy this product, use [Condition Format](../format/condition-format.md) here. **Optional**.
 * sell-conditions: The condition player need to meet to sell this product, use [Condition Format](../format/condition-format.md) here. **Optional**.
 * buy-limits: Set the maximum times of buy/sell times. **Optional. If not set, product can be purchased with unlimited times.**
@@ -222,7 +223,7 @@ This section of the configuration includes the following options:
 * buy-times-reset-time-format
 * buy-times-reset-value
 * buy-times-max-value
-* sell-times-reset-mode&#x20;
+* sell-times-reset-mode
 * sell-times-reset-time
 * sell-times-reset-time-format
 * sell-times-reset-value
@@ -305,6 +306,49 @@ Please carefully note that if you want to use our PlaceholderAPI extansion's pla
 
 Additionally, you need to set `menu.shop.click-update` to `true` if the related to product is also in the menu you opened. Otherwise this price won't auto update after you sell B product.
 
+## Default Trade Amounts
+
+Set `default-buy-amount` and `default-sell-amount` at the product level to control the number of trades for direct buying and selling. Both default to `1` and accept integers from `1` to `9999`. Invalid values produce a warning and fall back to `1`.
+
+```yaml
+items:
+  A:
+    default-buy-amount: 1
+    default-sell-amount: 1
+    products:
+      1:
+        material: DIAMOND
+        amount: 1
+    buy-prices:
+      1:
+        economy-plugin: Vault
+        amount: 100
+    sell-prices:
+      1:
+        economy-plugin: Vault
+        amount: 50
+  B:
+    as-sub-button: A
+    default-buy-amount: 10
+    default-sell-amount: 5
+    display-item:
+      material: DIAMOND
+      amount: 1
+      lore:
+        - '&eBuy {buy-amount} trades'
+        - '&aSell {sell-amount} trades'
+```
+
+Clicking B buys 10 diamonds for 1000 or sells 5 diamonds for 250. Each unset amount on a sub button inherits the corresponding amount from its target product. This also works for cross-shop references (`ShopID;;ProductID`).
+
+Amounts are **trade counts**, multiplying each configured product quantity and its prices. If one trade gives 3 items, a default amount of 10 trades gives 30 items. Existing conditions and limits apply to the trade count.
+
+These defaults apply to direct `buy`, `sell`, and `buy-or-sell` clicks and the initial Form/Dialog product info buttons. Explicit amounts in quantity selection menus, commands, actions, and API calls keep their existing meaning; `sell-all` retains its existing behavior.
+
+Displayed buy/sell prices and click availability use their respective amounts. Use `{buy-amount}` and `{sell-amount}` in display names, display item lore, or `add-lore` to show both counts. `{amount}` uses the buy count when buying is available, otherwise the sell count; in quantity selection menus it remains the selected count. If `display-item.amount` is omitted and the resolved default buy and sell counts are equal, the icon stack uses that count automatically. Explicit `display-item.amount` always takes precedence. Different buy/sell counts retain the original display quantity. Sub buttons use their own resolved defaults. This is a visual count and does not multiply the product's per-trade quantity again. `modify-lore: false` still disables automatic lore modification.
+
+On Minecraft 1.20.5+, `menu.buy-more-menu.display-item-max-stack: true` also sets display items' maximum stack size to `99`, including explicit display quantities and quantities inferred from default buy/sell amounts. This affects display items only. With the option disabled, their configured or original maximum stack size is preserved.
+
 ## Sub Buttons <mark style="color:red;">- Premium</mark>
 
 Sometimes, you want to display same product in different menus, or you want to make 2 or more buttons for same product. Well, `as-sub-button` option can help you. Just set another product ID here, then this button will also be considered as the product you set here.
@@ -358,4 +402,4 @@ Only one applicable alternative is used. Conditions can control which alternativ
 
 Use `ALL` or `ANY` when entries rely on staged application such as use dynamic price, use `start-apply`, `end-apply`, or complex per-entry conditions. Use a `CLASSIC_` mode only when the configuration follows the simple immediate-application model.
 
-<table><thead><tr><th width="118">Mode</th><th width="179">ANY</th><th>ALL</th><th>CLASSIC_ANY</th><th>CLASSIC_ALL</th></tr></thead><tbody><tr><td>Product Give</td><td>Give random products that meet conditions.</td><td>Give all products.</td><td>Same as ANY.</td><td>Same as ALL.</td></tr><tr><td>Product /Price Take</td><td>First product/price that we found player meet condition and have enough amount.</td><td>Players must have all products/prices that meet conditions to sell.</td><td>Same as ANY.</td><td>Same as ALL.</td></tr><tr><td>Price Give (means sell)</td><td>First prices meet the condition requirements.</td><td>All prices will be given.</td><td>Same as ANY.</td><td>Same as ALL.</td></tr><tr><td>Price Support</td><td>Support dynamic price &#x26; <code>apply</code> option.</td><td>Same as ALL.</td><td>Price must be same at  everytime.</td><td>Same as CLASSIC_ALL.</td></tr><tr><td>Support Sell All if you are using dynamic value in products <code>amount</code>  option.</td><td><strong>No</strong><br>Due to the dynamic nature of price values, plugins have no way of knowing the maximum number of times you can sell a product if you use dynamic product amount.</td><td><strong>No</strong><br>Due to the dynamic nature of price values, plugins have no way of knowing the maximum number of times you can sell a product if you use dynamic product amount.</td><td>Yes</td><td>Yes</td></tr><tr><td>Server  Performances</td><td>Maybe high when you have much buy/sell requests.</td><td>Same as ALL.</td><td>Low, just like other shop plugins doing!</td><td>Same as CLASSIC_ANY.</td></tr></tbody></table>
+<table><thead><tr><th width="118">Mode</th><th width="179">ANY</th><th>ALL</th><th>CLASSIC_ANY</th><th>CLASSIC_ALL</th></tr></thead><tbody><tr><td>Product Give</td><td>Give random products that meet conditions.</td><td>Give all products.</td><td>Same as ANY.</td><td>Same as ALL.</td></tr><tr><td>Product /Price Take</td><td>First product/price that we found player meet condition and have enough amount.</td><td>Players must have all products/prices that meet conditions to sell.</td><td>Same as ANY.</td><td>Same as ALL.</td></tr><tr><td>Price Give (means sell)</td><td>First prices meet the condition requirements.</td><td>All prices will be given.</td><td>Same as ANY.</td><td>Same as ALL.</td></tr><tr><td>Price Support</td><td>Support dynamic price &#x26; <code>apply</code> option.</td><td>Same as ALL.</td><td>Price must be same at  everytime.</td><td>Same as CLASSIC_ALL.</td></tr><tr><td>Support Sell All if you are using dynamic value in products <code>amount</code>  option.</td><td>Yes. The plugin adds up the item requirements for each candidate quantity and checks them against an inventory copy.</td><td>Yes. The plugin adds up the item requirements for each candidate quantity and checks them against an inventory copy.</td><td>Yes</td><td>Yes</td></tr><tr><td>Server  Performances</td><td>Maybe high when you have much buy/sell requests.</td><td>Same as ALL.</td><td>Low, just like other shop plugins doing!</td><td>Same as CLASSIC_ANY.</td></tr></tbody></table>

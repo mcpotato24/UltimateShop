@@ -1,13 +1,12 @@
 package cn.superiormc.ultimateshop.commands;
 
 import cn.superiormc.ultimateshop.editor.EditorLang;
-import cn.superiormc.ultimateshop.managers.MenuStatusManager;
+import cn.superiormc.ultimateshop.editor.EditorManager;
 import cn.superiormc.ultimateshop.editor.EditorScope;
 import cn.superiormc.ultimateshop.editor.EditorTarget;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import org.bukkit.entity.Player;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,24 +22,22 @@ public class SubEditor extends AbstractCommand {
 
     @Override
     public void executeCommandInGame(String[] args, Player player) {
-        if (!ConfigManager.configManager.isEditorConfirmedEnabled()) {
-            File confirmFile = ConfigManager.configManager.getEditorEnableConfirmFile();
-            EditorLang.send(player, "editor.message.enable-confirm-required",
-                    "&cEditor is still experimental. Read and confirm every item in &f{file}&c before using it.",
-                    "file", confirmFile.getAbsolutePath());
-            EditorLang.send(player, "editor.message.enable-confirm-details",
-                    "&7Back up data, read the wiki, accept possible errors, then set every confirmation in &f{file} &7to true.",
-                    "file", confirmFile.getAbsolutePath());
+        if (!ConfigManager.configManager.getBoolean("editor.enabled")) {
+            EditorLang.send(player, "editor.message.disabled",
+                    "&cSet &feditor.enabled &cto true in &fconfig.yml &cand reload the plugin to enable the editor.");
+            EditorLang.send(player, "editor.message.backup-required",
+                    "&7Back up the plugin configuration before every use of the editor.");
             return;
         }
         if (args.length == 1) {
-            MenuStatusManager.menuStatusManager.openRoot(player);
+            EditorManager.editorManager.openRoot(player);
             return;
         }
 
         EditorScope scope = EditorScope.ofName(args[1]);
         if (scope == null) {
-            EditorLang.send(player, "editor.message.command-usage", "&cUse /shop editor [shop|menu] <id>");
+            EditorLang.send(player, "editor.message.command-usage",
+                    "&cUse /shop editor <category> <id>. Press Tab to list categories.");
             return;
         }
 
@@ -52,15 +49,16 @@ public class SubEditor extends AbstractCommand {
             return;
         }
 
-        MenuStatusManager.menuStatusManager.openTarget(player, target, "", 0);
+        EditorManager.editorManager.openTarget(player, target, "", 0);
     }
 
     @Override
     public List<String> getTabResult(String[] args, Player player) {
         List<String> result = new ArrayList<>();
         if (args.length == 2) {
-            result.add("shop");
-            result.add("menu");
+            for (EditorScope scope : EditorScope.values()) {
+                result.add(scope.getCommandName());
+            }
             return result;
         }
         if (args.length == 3) {

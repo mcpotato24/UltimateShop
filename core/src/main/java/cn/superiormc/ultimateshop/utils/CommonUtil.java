@@ -4,29 +4,44 @@ import cn.superiormc.ultimateshop.UltimateShop;
 import cn.superiormc.ultimateshop.managers.ConfigManager;
 import cn.superiormc.ultimateshop.managers.ErrorManager;
 import cn.superiormc.ultimateshop.managers.LanguageManager;
+
 import io.lumine.mythic.bukkit.BukkitAdapter;
 import io.lumine.mythic.bukkit.MythicBukkit;
 import net.luckperms.api.LuckPermsProvider;
-import org.bukkit.*;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.Action;
 import org.bukkit.inventory.ItemStack;
 import org.geysermc.floodgate.api.FloodgateApi;
-import org.json.JSONObject;
 
-import java.io.*;
+import java.io.BufferedWriter;
+import java.io.File;
+import java.io.FileWriter;
+import java.io.IOException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class CommonUtil {
+
+    public static String getMinecraftVersion() {
+        return UltimateShop.yearVersion
+                + "."
+                + UltimateShop.majorVersion
+                + (UltimateShop.minorVersion == 0 ? "" : "." + UltimateShop.minorVersion);
+    }
 
     public static boolean checkPluginLoad(String pluginName) {
         if (pluginName == null) {
@@ -41,8 +56,8 @@ public class CommonUtil {
     public static boolean checkPermission(Player player, String permission) {
         if (CommonUtil.checkPluginLoad("LuckPerms")) {
             return LuckPermsProvider.get().getPlayerAdapter(Player.class).
-                    getPermissionData(player).
-                    checkPermission(permission).asBoolean();
+            getPermissionData(player).
+            checkPermission(permission).asBoolean();
         } else {
             return player.hasPermission(permission);
         }
@@ -76,7 +91,82 @@ public class CommonUtil {
 
     public static boolean getMinorVersion(int majorVersion, int minorVersion) {
         return UltimateShop.yearVersion > 1 || UltimateShop.majorVersion > majorVersion || (UltimateShop.majorVersion == majorVersion &&
-                UltimateShop.minorVersion >= minorVersion);
+            UltimateShop.minorVersion >= minorVersion);
+    }
+
+    public static int getPackFormat() {
+        if (UltimateShop.yearVersion >= 26) {
+            if (UltimateShop.yearVersion > 26 || UltimateShop.majorVersion >= 3) {
+                return 97;
+            }
+            if (UltimateShop.majorVersion >= 2) {
+                return 88;
+            }
+            return 84;
+
+        }
+        if (getMinorVersion(21, 11)) {
+            return 75;
+        }
+        if (getMinorVersion(21, 9)) {
+            return 69;
+        }
+        return 97;
+    }
+
+    public static LocalDateTime getTimedResetTime(String time, LocalDateTime now) {
+        LocalDate nowTime = now.toLocalDate();
+        LocalDateTime refreshResult = null;
+        String[] tempVal3 = time.split(";;");
+        for (String tempVal4 : tempVal3) {
+            LocalDateTime thisResult;
+            String[] tempVal2 = tempVal4.split(":");
+            if (tempVal2.length < 3) {
+                ErrorManager.errorManager.sendErrorMessage("§cError: Your reset time " + tempVal4 + " is invalid.");
+                return now;
+            }
+            int month = 0;
+            int day = 0;
+            if (tempVal2.length == 5) {
+                month = Integer.parseInt(tempVal2[0]);
+            }
+            if (tempVal2.length >= 4) {
+                day = Integer.parseInt(tempVal2[tempVal2.length - 4]);
+            }
+            thisResult = nowTime.atTime(Integer.parseInt(tempVal2[tempVal2.length - 3]),
+                    Integer.parseInt(tempVal2[tempVal2.length - 2]),
+                    Integer.parseInt(tempVal2[tempVal2.length - 1]));
+            thisResult = thisResult.plusDays(day).plusMonths(month);
+            if (!thisResult.isAfter(now)) {
+                thisResult = thisResult.plusDays(1L);
+            }
+            if (refreshResult == null || thisResult.isBefore(refreshResult)) {
+                refreshResult = thisResult;
+            }
+        }
+        return refreshResult;
+    }
+
+    public static LocalDateTime getTimerResetTime(String time, LocalDateTime now) {
+        LocalDateTime refreshResult = now;
+        String[] tempVal2 = time.split(":");
+        if (tempVal2.length < 3) {
+            ErrorManager.errorManager.sendErrorMessage("§cError: Your reset time " + time + " is invalid.");
+            return now;
+        }
+        int month = 0;
+        int day = 0;
+        if (tempVal2.length == 5) {
+            month = Integer.parseInt(tempVal2[0]);
+        }
+        if (tempVal2.length >= 4) {
+            day = Integer.parseInt(tempVal2[tempVal2.length - 4]);
+        }
+        refreshResult = refreshResult.plusMonths(month).plusDays(day)
+                .plusHours(Integer.parseInt(tempVal2[tempVal2.length - 3]))
+                .plusMinutes(Integer.parseInt(tempVal2[tempVal2.length - 2]))
+                .plusSeconds(Integer.parseInt(tempVal2[tempVal2.length - 1]));
+        return refreshResult;
     }
 
     public static LocalDateTime getNowTime() {
@@ -84,13 +174,13 @@ public class CommonUtil {
 
         if (ConfigManager.configManager.getBoolean("time-offset.enabled")) {
             return now.plusHours(ConfigManager.configManager.getInt("time-offset.offset-hours", 0))
-                    .plusMinutes(ConfigManager.configManager.getInt("time-offset.offset-minutes", 0))
-                    .plusSeconds(ConfigManager.configManager.getInt("time-offset.offset-seconds", 0));
+                .plusMinutes(ConfigManager.configManager.getInt("time-offset.offset-minutes", 0))
+                .plusSeconds(ConfigManager.configManager.getInt("time-offset.offset-seconds", 0));
         }
-        
+
         return now;
     }
-    
+
     public static void summonMythicMobs(Location location, String mobID, int level) {
         MythicBukkit.inst().getMobManager().getMythicMob(mobID).ifPresent(mob -> mob.spawn(BukkitAdapter.adapt(location), level));
     }
@@ -186,8 +276,7 @@ public class CommonUtil {
         try {
             Class.forName(className);
             return true;
-        }
-        catch (ClassNotFoundException e) {
+        } catch (ClassNotFoundException e) {
             return false;
         }
     }
@@ -210,7 +299,7 @@ public class CommonUtil {
     }
 
     public static boolean isBedrockPlayer(Player player) {
-        if (!UltimateShop.useGeyser || !ConfigManager.configManager.getBoolean("menu.bedrock.enabled")) {
+        if (!UltimateShop.useGeyser) {
             return false;
         }
         if (ConfigManager.configManager.getString("menu.bedrock.check-method", "FLOODGATE").equalsIgnoreCase("FLOODGATE")) {
@@ -247,10 +336,10 @@ public class CommonUtil {
         String[] keySplit = color.replace(" ", "").split(",");
         if (keySplit.length == 3) {
             return Color.fromRGB(
-                    Integer.parseInt(keySplit[0]),
-                    Integer.parseInt(keySplit[1]),
-                    Integer.parseInt(keySplit[2])
-            );
+                Integer.parseInt(keySplit[0]),
+                Integer.parseInt(keySplit[1]),
+                Integer.parseInt(keySplit[2])
+                );
         }
 
         // 默认：单值 RGB int
@@ -287,33 +376,6 @@ public class CommonUtil {
             for (int id : result.keySet()) {
                 player.getWorld().dropItem(player.getLocation(), result.get(id));
             }
-        }
-    }
-
-    public static JSONObject fetchJson(String urlString) throws Exception {
-        URL url = new URL(urlString);
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setRequestMethod("GET");
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(15000);
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setRequestProperty("Accept-Charset", StandardCharsets.UTF_8.name());
-        connection.setRequestProperty("User-Agent", "UltimateShop");
-        int responseCode = connection.getResponseCode();
-        if (responseCode < 200 || responseCode >= 300) {
-            connection.disconnect();
-            throw new IOException("HTTP " + responseCode);
-        }
-
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
-            StringBuilder response = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                response.append(line);
-            }
-            return new JSONObject(response.toString());
-        } finally {
-            connection.disconnect();
         }
     }
 

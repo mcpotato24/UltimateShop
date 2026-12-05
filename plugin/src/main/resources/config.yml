@@ -6,23 +6,16 @@
 
 debug: false
 
+editor:
+  # Premium version only. Back up the plugin configuration before EVERY use of the editor.
+  # Reload the plugin after changing this option.
+  enabled: false
+
 config-files:
   language: en_US
   # Premium version only.
   per-player-language: true
   force-parse-mini-message: true
-  # Premium version only.
-  minecraft-locate-file:
-    # After enable, we will autoload Minecraft locate file when we need know an item's locate name.
-    # It will make server little lag when loading this file because this file is very large.
-    enabled: false
-    generate-new-one: false
-    file: 'zh_cn.json'
-  # Premium version only. Generates a Material -> vanilla texture path mapping from the Minecraft client assets.
-  minecraft-item-material-file:
-    enabled: false
-    generate-new-one: false
-    file: 'item-materials.json'
 
 # Support value: COMPONENT or LEGACY
 # COMPONENT mode only supports 1.21.6+ Paper servers and PREMIUM version.
@@ -84,6 +77,7 @@ sell:
       # Support value: DecentHolograms, CMI, FancyHolograms
       plugin: 'DecentHolograms'
   max-amount: -1
+  max-search-attempts: 5
   # Premium version only.
   shulker-box-sell: true
   # Premium version only
@@ -187,8 +181,111 @@ give-item:
   check-full: true
 
 menu:
-  # Require 1.19+ version and Paper servers.
-  # This will cost extra server performance, only enable this if you found any dupe issue from this plugin.
+  force-ui:
+    enabled: false
+    # inventory, arcmenu, dialog, ore, item-action-list or form.
+    # Overrides menu-specific enable switches; unavailable presentations use Inventory.
+    type: inventory
+    # File name under ui/; empty keeps the menu's selected style.
+    style: ''
+  dialog:
+    enabled: false
+    # If enabled, keep the product information dialog open after a buy or sell action.
+    not-auto-close: true
+    auto-add-sprite:
+      enabled: true
+      # Hide label sprites when Ore/item-action-list already displays an item icon.
+      # Per-button dialog.show-sprite overrides this automatic rule.
+      auto-hide: true
+      format: "<sprite:\"{namespace}:{atlas}\":{path}>"
+    default-button: '{lang:menu.dialog.default-button}'
+    details: '{lang:menu.dialog.details}'
+    ore:
+      show-item-icon:
+        enabled: true
+        # Hide the overlaid quantity text when the display-item count is 1.
+        auto-hide-one: true
+      # Rebuilds pack/ on startup and /shop reload only on supported Paper servers,
+      # with menu.dialog.enabled enabled and an enabled Ore menu.
+      # 0 selects the built-in format for your Minecraft version; override for a different client.
+      pack-format: 0
+    search:
+      input: '{lang:menu.dialog.search.input}'
+      buttons:
+        search: '{lang:menu.dialog.search.buttons.search}'
+    buy-more:
+      display-item: true
+      title: '{lang:menu.dialog.buy-more.title}'
+      input: '{lang:menu.dialog.buy-more.input}'
+      buttons:
+        confirm: '{lang:menu.dialog.buy-more.buttons.confirm}'
+    info:
+      display-item: true
+      title: '{lang:menu.dialog.info.title}'
+      buttons:
+        buy: '{lang:menu.dialog.info.buttons.buy}'
+        sell: '{lang:menu.dialog.info.buttons.sell}'
+        buy-more: '{lang:menu.dialog.info.buttons.buy-more}'
+        sell-all: '{lang:menu.dialog.info.buttons.sell-all}'
+        back: '{lang:menu.dialog.info.buttons.back}'
+    favourite-edit:
+      title: '{lang:menu.dialog.favourite-edit.title}'
+      content: '{lang:menu.dialog.favourite-edit.content}'
+      buttons:
+        forward: '{lang:menu.dialog.favourite-edit.buttons.forward}'
+        backward: '{lang:menu.dialog.favourite-edit.buttons.backward}'
+        remove: '{lang:menu.dialog.favourite-edit.buttons.remove}'
+        back: '{lang:menu.dialog.favourite-edit.buttons.back}'
+  # Premium version only
+  bedrock:
+    enabled: true
+    search:
+      input: '{lang:menu.bedrock.search.input}'
+      buttons:
+        search: '{lang:menu.bedrock.search.buttons.search}'
+    favourite-edit:
+      title: '{lang:menu.bedrock.favourite-edit.title}'
+      content: '{lang:menu.bedrock.favourite-edit.content}'
+      buttons:
+        forward: '{lang:menu.bedrock.favourite-edit.buttons.forward}'
+        backward: '{lang:menu.bedrock.favourite-edit.buttons.backward}'
+        remove: '{lang:menu.bedrock.favourite-edit.buttons.remove}'
+        back: '{lang:menu.bedrock.favourite-edit.buttons.back}'
+    auto-add-icon:
+      enabled: true
+      format: "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/refs/heads/{version}/assets/minecraft/textures/{path}.png"
+    # Support value: FLOODGATE, UUID
+    check-method: FLOODGATE
+    # Optional action when Bedrock players tap shop products, skipping product info.
+    # Only LEFT executes this action. Buy More confirmation controls are unchanged.
+    # click-event: select-amount
+    # If enabled, we will try to reopen shop menu after player successfully buy or sell products.
+    not-auto-close: true
+    # Make this option be empty to disable.
+    price-extra-line:
+      default: '{lang}'
+      only-buy: '{lang}'
+      only-sell: '{lang}'
+    buy-or-sell:
+      title: '{lang}'
+      buttons:
+        amount:
+          name: '{lang}'
+          tip: '{lang}'
+    info:
+      title: '{lang}'
+      buttons:
+        buy: '{lang}'
+        sell: '{lang}'
+        buy-more: '{lang}'
+        sell-all: '{lang}'
+        # Remove this option if you don't want this button.
+        back: '{lang}'
+  arcmenu:
+    enabled: false
+  ui:
+    # File name in plugins/UltimateShop/ui, without .yml.
+    style: classic
   anti-dupe-checker: false
   prompt:
     cancel-keyword: '{lang}'
@@ -233,73 +330,9 @@ menu:
       - 'favourite'
   # Premium version only
   # Require Paper 1.21.9+ version.
-  dialog:
-    enabled: false
-    # If enabled, keep the product information dialog open after a buy or sell action.
-    not-auto-close: true
-    auto-add-sprite:
-      enabled: true
-      format: "<sprite:\"{namespace}:{atlas}\":{path}>"
-    default-button: '{lang:menu.dialog.default-button}'
-    search:
-      input: '{lang:menu.dialog.search.input}'
-      buttons:
-        search: '{lang:menu.dialog.search.buttons.search}'
-    buy-more:
-      display-item: true
-      title: '{lang:menu.dialog.buy-more.title}'
-      input: '{lang:menu.dialog.buy-more.input}'
-      buttons:
-        confirm: '{lang:menu.dialog.buy-more.buttons.confirm}'
-    info:
-      display-item: true
-      title: '{lang:menu.dialog.info.title}'
-      buttons:
-        buy: '{lang:menu.dialog.info.buttons.buy}'
-        sell: '{lang:menu.dialog.info.buttons.sell}'
-        buy-more: '{lang:menu.dialog.info.buttons.buy-more}'
-        sell-all: '{lang:menu.dialog.info.buttons.sell-all}'
-        back: '{lang:menu.dialog.info.buttons.back}'
-    favourite-edit:
-      title: '{lang:menu.dialog.favourite-edit.title}'
-      content: '{lang:menu.dialog.favourite-edit.content}'
-      buttons:
-        forward: '{lang:menu.dialog.favourite-edit.buttons.forward}'
-        backward: '{lang:menu.dialog.favourite-edit.buttons.backward}'
-        remove: '{lang:menu.dialog.favourite-edit.buttons.remove}'
-        back: '{lang:menu.dialog.favourite-edit.buttons.back}'
-  # Premium version only
-  bedrock:
-    enabled: true
-    auto-add-icon:
-      enabled: true
-      format: "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/refs/heads/{version}/assets/minecraft/textures/{path}.png"
-    # Support value: FLOODGATE, UUID
-    check-method: FLOODGATE
-    # If enabled, we will try to reopen shop menu after player successfully buy or sell products.
-    not-auto-close: true
-    # Make this option be empty to disable.
-    price-extra-line:
-      default: '{lang}'
-      only-buy: '{lang}'
-      only-sell: '{lang}'
-    buy-or-sell:
-      title: '{lang}'
-      buttons:
-        amount:
-          name: '{lang}'
-          tip: '{lang}'
-    info:
-      title: '{lang}'
-      buttons:
-        buy: '{lang}'
-        sell: '{lang}'
-        buy-more: '{lang}'
-        sell-all: '{lang}'
-        # Remove this option if you don't want this button.
-        back: '{lang}'
   buy-more-menu:
     not-open-when-invalid: true
+    # Also sets the maximum stack size of display items to 99 on Minecraft 1.20.5+.
     display-item-max-stack: true
     default:
       menu: buy-more
@@ -503,17 +536,6 @@ database:
 # Premium version only.
 bungeecord-sync:
   enabled: false
-
-prices:
-  example:
-    economy-plugin: Vault
-    amount: 200
-    placeholder: '{amount} Coins'
-  mmoitems-example:
-    hook-plugin: MMOItems
-    hook-item: AXE;;TEST_AXE
-    amount: 1
-    placeholder: '{amount} Mythic Axe'
 
 conditions:
   products-key: 'products-conditions'

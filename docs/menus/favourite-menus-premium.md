@@ -1,80 +1,109 @@
-# ❤️Favourite Menus - Premium
+﻿# ❤️Favourite Menus - Premium
 
-## Favourite Menu Config
+Favourite menus store each player's saved products and their order. Every list belongs to a specific favourite menu ID, so add-favourite actions must target that same ID. Saved products keep their source shop's prices and trade rules.
 
-Favourite menus have those special options compare than common menu:
+Files live in `menus/favourite_menus/` (auto-detected by folder) and the built-in menu opens via `/shop menu favourite` or `open_menu`. Legacy files in `common_menus` can set `menu-type: favourite` (alias `favorite`) or use the global `menu.favourite-gui.menu` list.
+
+<a id="add-products"></a>
+
+## Add Products to Favourites
+
+The built-in `add-favourite` action binds to `SWAP_OFFHAND` (`F`) and targets the built-in `favourite` list:
 
 ```yaml
-result-items:
-  - '1'
+type: add_favourite
+menu: favourite
+shop: '{shop}'
+item: '{item}'
+```
 
+Use this in any action list with product context. For a custom list such as `my-favourites`, change `menu` to `my-favourites` (and ensure the product allows favouriting). Native and graphical info/extra-action controls automatically expose the configured action, though setting labels alone never creates a binding.
+
+## Inventory Example
+
+Save as `menus/favourite_menus/my-favourites.yml`:
+
+```yaml
+title: 'Favourites'
+content: 'Your saved products.'
+size: 27
+layout:
+  - '000000000'
+  - '011111110'
+  - '0000D0000'
+dialog:
+  enabled: false
+bedrock:
+  enabled: false
+arcmenu:
+  enabled: false
+result-item: '1'
 edit-mode-item:
   D:
     normal-display-item:
       material: NAME_TAG
-      name: '{lang:edit-mode-enable-name}'
-      lore:
-        - '{lang:edit-mode-enable-line-1}'
+      name: '&eEdit favourites'
     editing-display-item:
       material: WRITABLE_BOOK
-      name: '{lang:edit-mode-disable-name}'
-      lore:
-        - '{lang:edit-mode-disable-line-1}'
-
+      name: '&aFinish editing'
 empty-item:
   display-item:
     material: GRAY_STAINED_GLASS_PANE
-    name: '{lang:favourite-empty-name}'
-    lore:
-      - '{lang:favourite-empty-line-1}'
-      - '{lang:favourite-empty-line-2}'
-
+    name: '&7Empty favourite slot'
 result-lore:
-  - ' '
-  - '{lang:favourite-result-shop}'
-  - '{lang:favourite-result-product}'
-  - '{lang:favourite-result-click}'
-  - '{lang:favourite-result-enter-edit}'
-
+  - '&7Shop: {shop}'
+  - '&7Product: {product}'
 editing-result-lore:
-  - ' '
-  - '{lang:favourite-result-shop}'
-  - '{lang:favourite-result-product}'
-  - '{lang:favourite-result-edit-forward}'
-  - '{lang:favourite-result-edit-backward}'
-  - '{lang:favourite-result-edit-remove}'
+  - '&eLeft: move forward'
+  - '&eRight: move backward'
+  - '&cDrop: remove'
 ```
 
-* result-items: Defines the marker used for result slots. Matched products are displayed into these slots in order. Must be a single char, use this char in `layout` option to set where it will display in menu.
-* edit-mode-item: Displays the edit mode button. Player have to enter edit mode to modify the favourite products. Each edit mode button supports:
-  * `normal-display-item`
-  * `editing-display-item`
-* empty-item: If the result item slot is empty, we will replace it to this item instead.
-* result-lore: Extra lore added to each result item.
-* editing-result-lore: Extra lore added to each result item when in edit mode.
+Reload, add products to `my-favourites`, and run `/shop menu my-favourites` (global `menu.force-ui` overrides menu switches).
 
-## Set Favoutite Menu
+## Favourite Configuration
 
-You should put seach menu ID in `menu.favoutire-gui.menu` option in `config.yml` file.
+| Key | Purpose |
+| --- | --- |
+| `result-item`, `result-items` | Favourite product slot symbols (combined; defaults to `'6'` if omitted) |
+| `edit-mode-item.<id>.normal-display-item` | Edit toggle appearance in normal mode |
+| `edit-mode-item.<id>.editing-display-item` | Edit toggle appearance in edit mode |
+| `edit-mode-item.<id>.display-item` | Fallback appearance when mode-specific items are omitted |
+| `edit-mode-item.<id>.slot` | Zero-based fallback slot if the toggle ID is not in `layout` |
+| `empty-item.display-item` | Placeholder item shown in unfilled result slots |
+| `result-lore` | Normal-mode extra lore (`{shop}` and `{product}` show source) |
+| `editing-result-lore` | Edit-mode hint lore |
+| Special control `menu-visibility` | Per-presentation visibility |
+| Special control `ui` | ArcMenu placement and appearance |
 
-```yaml
-menu:
-  favourite-gui:
-    menu:
-      - 'favourite'
-      - 'favoutite2' # Put more search menu ID here.
-```
+Only one resolved edit toggle is used per menu. Root `result-item` slot count caps how many saved products are shown in saved order; graphical pagination does not increase capacity.
 
-The default favourite menu file is `favourite_menus/favourite.yml`, and you can duplicate it to create more favourite menus.
+Edit-toggle text supports `{editing}`, `{edit-mode}`, `{favourite-amount}`, and `{favorite-amount}`. Empty-slot text supports those count aliases plus `{slot-index}` (1-based result position).
 
-Command:
+## Normal vs. Edit Mode
 
-```yaml
-/shop menu <menuName>
-```
+Normal mode runs product click actions; clicking the edit toggle only switches modes without trading:
 
-Examples:
+| Inventory Input in Edit Mode | Action |
+| --- | --- |
+| Left-click | Move one slot forward |
+| Right-click | Move one slot backward |
+| Drop / Ctrl+Drop | Remove from this list |
 
-```yaml
-/shop menu favourite
-```
+Removing a favourite never deletes player items or shop stock, and toggling edit mode off restores normal trading. The saved list and order are shared across all presentations.
+
+## Behaviour in Other Presentations
+
+| Presentation | Normal Mode | Edit Mode |
+| --- | --- | --- |
+| Bedrock Form | Opens product info form | Selecting a product shows Forward / Backward / Remove / Back |
+| Native Dialog | Product info and actions | Dedicated edit controls (empty result slots omitted) |
+| ArcMenu | Product cards, actions, and details | Cards show Forward / Backward / Remove; supports Left / Right / Middle-click editing (Middle removes) |
+
+Bedrock Form can show configured empty-slot buttons. In ArcMenu, the edit toggle and navigation need `ui.placement`, while saved product cards use `ui.products.placement` (empty-slot graphical placement can be disabled).
+
+Form edit text reads `bedrock.favourite-edit` (fallback `menu.bedrock.favourite-edit`); Dialog reads `dialog.favourite-edit` (`menu.dialog.favourite-edit`), including `title`, `content`, and `buttons.forward/backward/remove/back` (title/content support `{item-name}`). ArcMenu card edit labels default to the Form labels and can be overridden via `ui.text.favourite-edit.forward/backward/remove`; use [presentation conditions](display-item-add-lore.md#presentation-conditions) for per-UI edit lore.
+
+Favourite menus **do not render Ore graphics** (`dialog.layout: ore` falls back to native `multi-action` and generates no Ore resources).
+
+[UI Modes](ui-overview.md) · [Custom Click Event](../features/custom-click-event-premium.md) · [Graphical UI Layout](../menus-getting-started/ui-layout.md)

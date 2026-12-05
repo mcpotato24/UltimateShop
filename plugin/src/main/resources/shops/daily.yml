@@ -22,62 +22,62 @@ general-configs:
   sell-times-reset-time: '{random_reset}'
 
 items:
-  A:
+  redstone:
     products:
       1:
         material: REDSTONE
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 1
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
-  B:
+  iron_ingot:
     products:
       1:
         material: IRON_INGOT
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 3
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
-  C:
+  gold_ingot:
     products:
       1:
         material: GOLD_INGOT
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 1.6
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
-  D:
+  copper_ingot:
     products:
       1:
         material: COPPER_INGOT
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 2
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
-  E:
+  diamond:
     products:
       1:
         material: DIAMOND
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 0.8
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
-  F:
+  lapis_lazuli:
     products:
       1:
         material: LAPIS_LAZULI
@@ -87,23 +87,23 @@ items:
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 1.2
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
       2:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 3.3
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0
-  G:
+  emerald:
     products:
       1:
         material: EMERALD
         amount: 1
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: 5
-        placeholder: '&6{amount} Coins'
+        placeholder: '{lang:price-coins}'
         start-apply: 0

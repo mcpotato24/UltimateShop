@@ -1,125 +1,132 @@
-# 🔽Buy More Menus
+﻿# 🔽Buy More Menus
 
-{% hint style="info" %}
-Buy more menu means select quantity you want, not means open a new menu that can purchase this item again.
-{% endhint %}
+Buy More menus let players choose a quantity for a selected product (quantities represent **trade units**—if one trade gives multiple items, the total scales accordingly). Players open them via a product's `select-amount` action or a `buy_more_menu` action with shop/product context.
 
-## Buy More Menus Config
+Inventory quantity menus live in `menus/buy_more_menus/` (built-in: `buy-more.yml`, `buy-more-buy.yml`, `buy-more-sell.yml`) and cannot be opened standalone via `/shop menu`.
 
-Buy more menu files are saved in the `/buy_more_menus/` folder.
+## Choose Menus and Caps
 
-Buy more menus have those special options compare than common menu:
+Global defaults in `config.yml`:
 
 ```yaml
+menu:
+  buy-more-menu:
+    not-open-when-invalid: true
+    display-item-max-stack: true
+    default:
+      menu: buy-more
+      max-amount: 693
+    only-buy:
+      menu: buy-more-buy
+      max-amount: 693
+    only-sell:
+      menu: buy-more-sell
+      max-amount: 693
+```
+
+| `menu.buy-more-menu` Option | Purpose |
+| --- | --- |
+| `default` | Menu and max units when a product has both buy and sell prices |
+| `only-buy` | Menu and max units when a product can only be bought |
+| `only-sell` | Menu and max units when a product can only be sold |
+| `not-open-when-invalid` | Blocks opening if the product has no valid confirm control |
+| `display-item-max-stack` | Raises preview stack size up to 99 on Minecraft 1.20.5+ |
+
+Shop `settings.buy-more` sets the default toggle, and individual products can override `buy-more` and `buy-more-menu` (selected quantity is clamped between `1` and `max-amount`, regardless of preview slot count):
+
+```yaml
+items:
+  A:
+    buy-more: true
+    buy-more-menu:
+      menu: buy-more
+      max-amount: 128
+```
+
+The default click binding is `menu.click-event.select-amount: SHIFT_RIGHT` (set to `NEVER` to disable). The `buy_more_menu` action accepts `shop` and `item`, and Premium also allows per-open `buy-more-menu.menu` and `buy-more-menu.max-amount` overrides; see [Custom Click Event](../features/custom-click-event-premium.md#example-only-buy-more-menu).
+
+## Inventory Quantity Menu Example
+
+Create a file in `menus/buy_more_menus/` and reference its ID above:
+
+```yaml
+title: 'Choose amount'
+size: 27
+layout:
+  - '000000000'
+  - '01a2b3c00'
+  - '000D0E000'
+dialog:
+  enabled: false
 amount-items:
-  1:
-    display-item:
-      material: GREEN_WOOL
-      name: '&a+1'
-      lore:
-        - '&7Click to add 1 amount.'
-    add-amount: 1
-  2:
-    display-item:
-      material: GREEN_WOOL
-      name: '&a+10'
-      lore:
-        - '&7Click to add 10 amount.'
-    add-amount: 10
-  3:
-    display-item:
-      material: GREEN_WOOL
-      name: '&a+32'
-      lore:
-        - '&7Click to add 32 amount.'
-    add-amount: 32
-  4:
+  '1':
     display-item:
       material: RED_WOOL
       name: '&c-1'
-      lore:
-        - '&7Click to remove 1 amount.'
     add-amount: -1
-  5:
+  '2':
     display-item:
-      material: RED_WOOL
-      name: '&c-10'
-      lore:
-        - '&7Click to remove 10 amount.'
-    add-amount: -10
-  6:
-    display-item:
-      material: RED_WOOL
-      name: '&c-32'
-      lore:
-        - '&7Click to remove 32 amount.'
-    add-amount: -32
-
-display-item: B
-
-confirm-items:
-  C:
+      material: GREEN_WOOL
+      name: '&a+1'
+    add-amount: 1
+  '3':
     display-item:
       material: PAPER
-      name: '&aConfirm'
-      lore:
-        - '&7Click to finish the trade!'
-    modify-lore: true
+      name: '&eSet to 64'
+    set-amount: 64
+display-items: [a, b, c]
+display-items-padding-item:
+  material: GRAY_STAINED_GLASS_PANE
+  name: ' '
+confirm-items:
   D:
     display-item:
-      material: PAPER
-      name: '&a&lCLICK TO BUY'
-      lore:
-        - '&aClick to confirm and purchase'
-        - '&athe quantity you have selected.'
-    # You can remove click-action option, then confirm button can do all things, like buy, sell, sell all.
-    # If this option exists, then this confirm button can only do the thing.
+      material: EMERALD
+      name: '&aBuy x{amount}'
     click-action: buy
+    modify-lore: true
   E:
     display-item:
-      material: PAPER
-      name: '&c&lCLICK TO SELL'
-      lore:
-        - '&cClick to confirm and sell'
-        - '&cthe quantity you have selected.'
+      material: GOLD_INGOT
+      name: '&eSell x{amount}'
     click-action: sell
+    modify-lore: true
 ```
 
-* amount-items: Select amount item config. `add-amount` can be replaced to `set-amount` option.
-* display-item: Must be a single char, use this char in `layout` option to set where it will display in menu.
-* confirm-items: Confirm buy or sell item config.
-* confirm-items.??.click-action: Make this confirm button can only do specified thing, like buy, sell.
-* confirm-items.??.modify-lore: Whether we will modify display item lore to add info about price, limits and so on. You can set add lore info at `config.yml` file. **Optional (default to true)**
+Amount, preview, and confirm IDs must appear in `layout`, and each control type should use distinct IDs. Common `buttons` can still be used for filler or back buttons. The menu starts at quantity `1`.
 
-## Set Buy More Menu
+## Quantity Menu Configuration Reference
 
-You have 2 way to set buy more menu for products. By default, all products use the buy more menu you set in `config.yml` file. There are 3 types of default buy more menus.&#x20;
+| Key | Behaviour |
+| --- | --- |
+| `amount-items.<id>.display-item` | Appearance of an amount adjustment button |
+| `amount-items.<id>.add-amount` | Adds or subtracts from the current quantity |
+| `amount-items.<id>.set-amount` | Sets a fixed quantity (used when `add-amount` is absent or `0`) |
+| `display-items` | Ordered preview symbols (takes priority over singular `display-item`) |
+| `display-item` | Single preview symbol shorthand |
+| `display-items-padding-item` | Filler for unused preview slots (Display Item format) |
+| `confirm-items.<id>.display-item` | Confirm button appearance; supports `{amount}` |
+| `confirm-items.<id>.click-action` | Fixed action (`buy`, `sell`, `buy-or-sell`, `sell-all`); omit to use the opening click's action |
+| `confirm-items.<id>.modify-lore` | Generates price/info lore for the chosen quantity (default `true`) |
+| Control `menu-visibility` | Per-presentation filtering |
+| `dialog.enabled` | Allows native quantity input when Dialog is available |
 
-* If this product has both buy price and sell price, we will use `default` one you set here.
-* If this product don't has sell price, we will use `only-buy` one you set here.
-* If this product don't has buy price, we will use `only-sell` one you set here.
+Preview items split across preview slots up to the active stack cap, with unused slots showing the padding item or air; confirming still runs normal trade validation (preview stacks are never given directly).
 
-```yaml
-  buy-more-menu:
-    not-open-when-invalid: true
-    default:
-      menu: buy-more
-      max-amount: 64
-    only-buy:
-      menu: buy-more-buy
-      max-amount: 64
-    only-sell:
-      menu: buy-more-sell
-      max-amount: 64
-```
+This file supports standard title, size, layout, `buttons`, and lifecycle actions, but **does not** inherit the source shop's `settings.menu-settings` or global graphical `menu.ui`. Its `bedrock`, `arcmenu`, `ui`, and `display-items-ui` keys do not define other quantity presentations.
 
-You can also set `buy-more-menu` section in each product configs, in [Shops](../shops/shops.md) page, we have told you how to do that with an example.
+## Quantity Selection Across Presentations
 
-If you want to disable buy more menu for specified shops or products, just use `buy-more` option in shop configs or product configs, this also claimed in [Shops](../shops/shops.md) page.
+| Presentation | Quantity Controls | Text Source |
+| --- | --- | --- |
+| Inventory | Amount buttons, preview, and confirm controls in this file | Current Buy More file |
+| Bedrock Form | Text input followed by product info confirmation | Source shop menu `bedrock.buy-or-sell` → global `menu.bedrock.buy-or-sell` |
+| Native Dialog | Native input if this file enables `dialog.enabled`, else Inventory | Source shop menu `dialog.buy-more` → global `menu.dialog.buy-more` |
+| ArcMenu | Quantity controls inside the graphical product details panel | Graphical settings and ArcMenu text |
 
-Other option:
+In Bedrock Form, quantity input is part of the source shop flow and never renders Inventory slot controls. In Native Dialog, action-level menu and cap overrides persist across input and confirmation (global `menu.force-ui` can still override Dialog selection).
 
-* not-open-when-invalid: If there is only a purchase button in the buy more menu and the product is not purchasable (meaning there is no buy price), then we consider this buy more menu to be invalid and cannot be opened, and the same applies to sell. (Added in 3.12.1)
+In ArcMenu, `select-amount` (default right-click) opens product details where +/- buttons, scroll wheel, or direct [text quantity input](arcmenu-menus-premium.md#quantity-input) adjust the count when Buy More and a quantity action are available. Inventory `confirm-items` labels do not rename graphical or native info actions.
 
 ## Stack Mode: Native Stack Purchases (Opt-In)
 
@@ -272,6 +279,12 @@ A ready-made `buy-more-stacks.yml` example ships in `buy_more_menus/`.
 Migration tip: test the stack menu on the real product first, and only delete
 the duplicate bundle shop after the stack trade prices and amounts check out.
 
+## Default Trade Amounts
+
+Before a player picks a quantity, `default-buy-amount` and `default-sell-amount` apply independently; once a quantity is chosen, both buy and sell use that count. `{buy-amount}` and `{sell-amount}` reflect those trade counts, while explicit display-item stack sizes stay separate. See [Default Trade Amounts](../shops/products.md#default-trade-amounts).
+
 ## FAQ: Can we separate buy more and sell more?
 
 A: This feature added in version 3.12.1, and premium version only, for example of it, please view [here](../features/custom-click-event-premium.md#example-only-buy-more-menu).
+
+[Shop Menus](shop-menus.md) · [UI Modes](ui-overview.md) · [Display Item Add Lore](display-item-add-lore.md)

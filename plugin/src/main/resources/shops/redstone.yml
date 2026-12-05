@@ -7,7 +7,7 @@ settings:
   allow-favourite: true
 
 items:
-  A:
+  dispenser:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -16,17 +16,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '18'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '11'
         placeholder: '{amount}$'
         start-apply: 0
-  B:
+  note_block:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -35,17 +35,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '14'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '8'
         placeholder: '{amount}$'
         start-apply: 0
-  C:
+  sticky_piston:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -54,17 +54,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '22'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '13'
         placeholder: '{amount}$'
         start-apply: 0
-  D:
+  piston:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -73,17 +73,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '14'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '8'
         placeholder: '{amount}$'
         start-apply: 0
-  E:
+  tnt:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -92,17 +92,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '32'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '19'
         placeholder: '{amount}$'
         start-apply: 0
-  F:
+  dropper:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -111,17 +111,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '12'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '7'
         placeholder: '{amount}$'
         start-apply: 0
-  G:
+  observer:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -130,17 +130,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '16'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '9.5'
         placeholder: '{amount}$'
         start-apply: 0
-  H:
+  repeater:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -149,17 +149,17 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '11'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '6.5'
         placeholder: '{amount}$'
         start-apply: 0
-  I:
+  comparator:
     price-mode: CLASSIC_ALL
     product-mode: CLASSIC_ALL
     products:
@@ -168,13 +168,13 @@ items:
         amount: 1
     buy-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault
         amount: '15'
         placeholder: '{amount}$'
         start-apply: 0
     sell-prices:
       1:
-        economy-plugin: Vault
+        shared-price: vault-sell
         amount: '9'
         placeholder: '{amount}$'
         start-apply: 0

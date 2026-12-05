@@ -1,7 +1,13 @@
 package cn.superiormc.ultimateshop.objects.menus;
 
 import cn.superiormc.ultimateshop.managers.ConfigManager;
-import cn.superiormc.ultimateshop.objects.buttons.*;
+import cn.superiormc.ultimateshop.objects.buttons.AbstractButton;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectButton;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectItem;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectMoreButton;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectMoreBuyButton;
+import cn.superiormc.ultimateshop.objects.buttons.ObjectMoreDisplayButton;
+import cn.superiormc.ultimateshop.objects.items.ObjectAction;
 import cn.superiormc.ultimateshop.objects.items.ThingType;
 import cn.superiormc.ultimateshop.objects.items.products.ObjectProducts;
 import cn.superiormc.ultimateshop.objects.items.products.ObjectSingleProduct;
@@ -26,14 +32,51 @@ public class ObjectMoreMenu extends ObjectMenu {
     private boolean invalid;
 
     public ObjectMoreMenu(ConfigurationSection section, ObjectItem item) {
-        super(section.getString("menu", "buy-more"), item);
+        super(section.getString("menu", "buy-more"), BUY_MORE_MENU_FOLDER, MenuType.More);
         this.item = item;
-        this.type = MenuType.More;
         this.section = section;
         this.invalid = true;
+        initMenu();
+        initButtons();
         initDisplayItem();
         initConfirmItem();
         initSelectAmountItem();
+    }
+
+    @Override
+    protected boolean supportsForms() {
+        return false;
+    }
+
+    @Override
+    public boolean supportsGraphicalRenderer(String renderer) {
+        return false;
+    }
+
+    @Override
+    public String getDialogLayout() {
+        return "multi-action";
+    }
+
+    @Override
+    protected ObjectAction createOpenAction(ConfigurationSection section) {
+        return new ObjectAction(section, item.getShopObject());
+    }
+
+    @Override
+    protected ObjectButton createButton(ConfigurationSection section) {
+        return new ObjectButton(section, item.getShopObject());
+    }
+
+    @Override
+    protected void collectDynamicLayoutCandidates(Set<AbstractButton> candidates) {
+        super.collectDynamicLayoutCandidates(candidates);
+        item.getShopObject().addDynamicLayoutCandidates(candidates);
+    }
+
+    @Override
+    protected boolean hasMenuVisibilitySettings() {
+        return super.hasMenuVisibilitySettings() || item.getShopObject().hasMenuVisibilitySettings();
     }
 
     private void initDisplayItem() {
@@ -50,11 +93,11 @@ public class ObjectMoreMenu extends ObjectMenu {
                 }
                 displayItemSlots.add(slot);
                 getButtons().put(slot, new ObjectMoreDisplayButton(
-                        null,
-                        paddingItemSection,
-                        item,
-                        index
-                ));
+                    null,
+                    paddingItemSection,
+                    item,
+                    index
+                    ));
             });
             return;
         }
@@ -68,11 +111,11 @@ public class ObjectMoreMenu extends ObjectMenu {
             if (displayItem.equals(id)) {
                 displayItemSlots.add(slot);
                 getButtons().put(slot, new ObjectMoreDisplayButton(
-                        null,
-                        paddingItemSection,
-                        item,
-                        displayItemSlots.size() - 1
-                ));
+                    null,
+                    paddingItemSection,
+                    item,
+                    displayItemSlots.size() - 1
+                    ));
             }
         });
     }

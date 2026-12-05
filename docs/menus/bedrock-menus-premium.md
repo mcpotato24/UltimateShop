@@ -1,183 +1,119 @@
-# 🛏️Bedrock Menus - Premium
+﻿# 🛏️Bedrock Form UI - Premium
 
-{% hint style="info" %}
-## Bedrock Menu share same menu files with dialog menus and classic inventory menus. We can auto translate the menu into 3 different types, you do not need any manually change.
-{% endhint %}
+Bedrock Form UI converts menu entries into native Bedrock list buttons and provides dedicated product info and quantity-input forms. It shares products, prices, and trade rules with Java screens without using graphical `ui.layout` coordinates.
 
-## Requirements
+## Enable Forms
 
-* Both Geyser and Floodgate are **required in your Spigot server**. If you are using BungeeCord proxy, you need install them both in backward server and proxy server.
-* You must set Geyser's `auth-type` to **`floodgate`**.
-* You need carefully follow [those steps](https://geysermc.org/wiki/floodgate/setup/?platform=proxy-servers) to setup floodgate both in your backend server and your proxy server if you are using BungeeCord.
-
-{% hint style="info" %}
-There should be a navigation bar at the top of this page with "Proxy Server" selected. If not, you may need to select it manually.
-{% endhint %}
-
-* All bedrock players will use the new UI.&#x20;
-
-{% hint style="info" %}
-If following these instructions didn't work, you can check it yourself. In most cases, it's because your floodgate isn't set up correctly.
-{% endhint %}
-
-* Bedrock UI is auto generated and don't need any manual modification.
-
-<figure><img src="../.gitbook/assets/image (6).png" alt=""><figcaption></figcaption></figure>
-
-## Extra options for bedrock buttons
-
-If you want to modify those bedrock buttons, you need add `bedrock` section at button or product config's `display-item` section, for example:
-
-```yaml
-  A:
-    display-item:
-      material: GRASS_BLOCK
-      bedrock:
-        hide: false
-        icon: 'url;;https://raw.githubusercontent.com/Jens-Co/MinecraftItemImages/main/1.20/melon_slice.png'
-```
-
-or
-
-```yaml
-  B: 
-    display-item:
-      1:
-        material: GRASS_BLOCK
-        bedrock:
-          hide: false
-          icon: 'url;;https://raw.githubusercontent.com/Jens-Co/MinecraftItemImages/main/1.20/melon_slice.png'
-    display-item-conditions:
-      1:
-        type: permission
-        permission: 'test'
-```
-
-If your product configs do not has `display-item` section, you can simply add `bedrock` section under your product configs section, or add them at single product section, for example:
-
-```yaml
-  D:
-    price-mode: ANY
-    product-mode: CLASSIC_ALL
-    # Plan A
-    bedrock:
-      hide: false
-      icon: 'url;;https://raw.githubusercontent.com/Jens-Co/MinecraftItemImages/main/1.20/melon_slice.png'
-    products:
-      1:
-        material: melon_slice
-        amount: 1
-        # Plan B
-        bedrock:
-          hide: false
-          icon: 'url;;https://raw.githubusercontent.com/Jens-Co/MinecraftItemImages/main/1.20/melon_slice.png'
-    buy-prices:
-      5:
-        economy-type: exp
-        amount: 2
-        placeholder: '&6{amount} e'
-        start-apply: 0  
-      2:
-        economy-type: levels
-        amount: 5
-        placeholder: '&6{amount} e1'
-        start-apply: 0 
-    sell-prices:
-      1:
-        economy-plugin: Vault
-        amount: 1
-        placeholder: '&6{amount} Coins'
-        start-apply: 0
-```
-
-For now, we support those options for bedrock buttons
-
-* icon: The icon of this button, format is `path;;<image path> or url;;<image url>`. The image path is bedrock texture path, not your plugin path, for example: `path;;textures/blocks/stone_granite.png`.
-
-{% hint style="info" %}
-For auto add icon feature, please view below.
-{% endhint %}
-
-For example:
-
-<figure><img src="../.gitbook/assets/image (7).png" alt=""><figcaption></figcaption></figure>
-
-with the product config (menu buttons are similar):
-
-* hide: Hide button for bedrock players.
-* extra-line: Display second line at bedrock button, supports `{buy-price}` and `{sell-price}` placeholder for products.
-
-## Extra options for bedrock menu
-
-You can add those extra options for menu configs. For example:
-
-```yaml
-title: '{shop-name}'
-size: 54
-
-# Added line
-bedrock:
-  enabled: true
-  content: 'test'
-
-open-actions:
-  1:
-    type: sound
-    sound: 'item.book.page_turn'
-```
-
-* enabled: Whether we will auto open bedrock form UI to player. Only work for common type menu. Other menu types like shop menu, buy more menu and sell all menu are not work by this option. If you want to disable for all menus, there is a option called `menu.bedrock.enabled` at `config.yml` file.
-* content: The head content of the bedrock menu. Only work for common type menu, shop menu. Other menu types like buy more menu and sell all menu are not work by this option.
-
-## Price Extra Line
-
-You can enable price extra line feature in `config.yml` file, after enable, all products button will display it's price at second line. Make the option value to empty to disable this feature.
-
-```yaml
-  # Premium version only
-  bedrock:
-    # Make this option be empty to disable.
-    price-extra-line:
-      default: '&6Buy: {buy-price} &6| Sell: {sell-price}'
-      only-buy: '&6Buy: {buy-price}'
-      only-sell: '&6Sell: {sell-price}'
-```
-
-<figure><img src="../.gitbook/assets/4053fcba88fc7bcf382832d8f7958067.png" alt=""><figcaption></figcaption></figure>
-
-## Auto Add Icon - 4.7.0+
-
-If you think manually adding icons to each button is too troublesome, the plugin supports the function of automatically setting icons, and configuration options can be found in `config.yml`.
+Requires a supported Geyser / Floodgate setup that detects Bedrock players. Configure `config.yml`:
 
 ```yaml
 menu:
   bedrock:
+    enabled: true
+    check-method: FLOODGATE
+    not-auto-close: true
     auto-add-icon:
-      enabled: true # Set this to true.
-      format: "https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/refs/heads/{version}/assets/minecraft/textures/{path}.png"
-    
+      enabled: true
 ```
 
-Before you use this feature, you have to download the material -> vanilla text path mapping, find the content in config.yml file:
+Enable on a Common menu (e.g. `menus/common_menus/categories.yml`):
 
 ```yaml
-  # Premium version only. Generates a Material -> vanilla texture path mapping from the Minecraft client assets.
-  minecraft-item-material-file:
-    enabled: false
-    generate-new-one: false
-    file: 'item-materials.json'
+title: '&8Categories'
+size: 9
+layout:
+  - '0000A0000'
+bedrock:
+  enabled: true
+  content: '&7Choose a category'
+buttons:
+  A:
+    display-item:
+      material: WHEAT
+      name: '&aFarming'
+    actions:
+      1:
+        type: shop_menu
+        shop: farming
 ```
 
-* Set both `enabled` and `generate-new-one` option to `true`.
-* Stop your server and restart it.
-* Plugin will auto download the file.
-* After successfully download, you need set `generate-new-one` to `false`. **If your server upgraded game version, you need delete old mapping file and regenerate new one.**
+Make sure the `farming` shop already exists. After reloading, join with a Bedrock client and run `/shop menu categories` to see the form. Under normal selection, both global and menu `bedrock.enabled` must be `true` (global `menu.force-ui` overrides switches while keeping platform and integration requirements).
 
-By default, we use Minecraft vanilla assets provided by this [GitHub repository](https://github.com/InventivetalentDev/minecraft-assets), which you see in the `format` option. In `format` option, we supports those placeholders:
+## Entry List and Visibility
 
-* {version} - The server version, like `26.1`.
-* {path} - The path of the material in vanilla assets, like `block/sunflower_front`.
+Forms collect entries from root `layout` and ignore chest spacer gaps; shop products appear before common navigation buttons. Clicking a common button runs `LEFT` click, while clicking a product opens its info form by default.
 
-You can also use these placeholders with URLs from other places. We only support matching various icons through materials. If your item has custom textures or models, we recommend manually setting the bedrock icon, as mentioned earlier.
+Hide filler panes with `menu-visibility.form: false`; entries whose active display item has `bedrock.hide: true` or an empty button name are also omitted.
 
-<figure><img src="../.gitbook/assets/image (16).png" alt=""><figcaption></figcaption></figure>
+## Icons and Extra Text
+
+Configure Bedrock Form icons and extra lines inside the active `display-item`:
+
+```yaml
+buttons:
+  A:
+    display-item:
+      material: WHEAT
+      name: '&aFarming'
+      bedrock:
+        icon: 'path;;textures/items/wheat.png'
+        extra-line: '&7Seeds, crops and food'
+        hide: false
+```
+
+| `display-item.bedrock` Key | Meaning |
+| --- | --- |
+| `icon` | `path;;<client texture path>` or `url;;<public image URL>` |
+| `extra-line` | Extra line below the button title (products support price placeholders) |
+| `hide` | Hides this display variant in Forms |
+
+When `icon` is omitted, `bedrock.auto-add-icon` attempts to use vanilla textures (Java custom-model-data does not provide Bedrock textures automatically). For conditional display items, place `bedrock` options inside each variant.
+
+For products, explicit `display-item.bedrock.extra-line` wins (`''` intentionally leaves it blank); otherwise the plugin reads menu `bedrock.price-extra-line` then global `menu.bedrock.price-extra-line`:
+
+```yaml
+bedrock:
+  price-extra-line:
+    default: '&7Buy: {buy-price} | Sell: {sell-price}'
+    only-buy: '&7Buy: {buy-price}'
+    only-sell: '&7Sell: {sell-price}'
+```
+
+This is independent of graphical `ui.products.price`.
+
+## Direct Product Actions
+
+To execute a trade directly instead of opening the info form, add `bedrock.click-event` at the product root in the shop file:
+
+```yaml
+items:
+  A:
+    bedrock:
+      click-event: buy
+```
+
+Lookup order: product `bedrock.click-event` → owning shop menu `bedrock.click-event` → global `menu.bedrock.click-event` (applies to `LEFT` clicks only; trade conditions and item-inspection sell routing still apply).
+
+## Form Text & Option Reference
+
+Options read menu `bedrock.*` first, then global `menu.bedrock.*` (`check-method` is global-only):
+
+| Relative Key | Purpose |
+| --- | --- |
+| `enabled` | Allows Bedrock Form |
+| `content` | Screen description (falls back to root `content`) |
+| `check-method` | Global detection method: `FLOODGATE` or `UUID` |
+| `not-auto-close` | Reopens supported info forms after a trade |
+| `auto-add-icon.enabled` / `format` | Vanilla icon generation (supports `{version}`, `{path}`) |
+| `price-extra-line.default` / `only-buy` / `only-sell` | Product price extra lines |
+| `click-event` | Default direct product action |
+| `info.title`, `info.buttons.buy/sell/buy-more/sell-all/back` | Product info form text |
+| `buy-or-sell.title`, `buy-or-sell.buttons.amount.name/tip` | Quantity input form text |
+| `search.input`, `search.buttons.search` | Search form input and button |
+| `favourite-edit.title/content/buttons.*` | Favourite edit form text |
+
+`{lang}` resolves from the active language file. Form product actions come from available click actions—graphical `ui.products.actions` and Inventory Buy More confirm labels do not define native Form controls.
+
+Search and Favourite menus use dedicated Form flows, Item Sell and Sell All keep physical Inventory, and graphical `ui.style: bedrock` is an Ore/ArcMenu visual preset unrelated to Bedrock Forms.
+
+[UI Modes](ui-overview.md) · [Buy More Menus](buy-more-menus.md) · [Search Menus](search-menus-premium.md) · [Favourite Menus](favourite-menus-premium.md)
