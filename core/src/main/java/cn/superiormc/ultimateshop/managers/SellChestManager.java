@@ -202,12 +202,6 @@ public class SellChestManager extends AbstractManager {
 
         if (!sellChest.isInfinite() && usage <= 0) {
             unregisterSellChest(loc);
-            pdc.remove(KEY_IS_SELL_CHEST);
-            pdc.remove(SELL_CHEST_ID);
-            pdc.remove(SELL_CHEST_TIMES);
-            pdc.remove(SELL_CHEST_PRICE);
-            pdc.remove(KEY_OWNER_NAME);
-            chest.update();
             return;
         }
 
@@ -221,17 +215,11 @@ public class SellChestManager extends AbstractManager {
         chest = (Chest) loc.getBlock().getState();
         pdc = chest.getPersistentDataContainer();
 
+        boolean exhausted = false;
         if (!sellChest.isInfinite()) {
             usage--;
             pdc.set(SELL_CHEST_TIMES, PersistentDataType.INTEGER, usage);
-            if (usage <= 0) {
-                unregisterSellChest(loc);
-                pdc.remove(KEY_IS_SELL_CHEST);
-                pdc.remove(SELL_CHEST_ID);
-                pdc.remove(SELL_CHEST_TIMES);
-                pdc.remove(SELL_CHEST_PRICE);
-                pdc.remove(KEY_OWNER_NAME);
-            }
+            exhausted = usage <= 0;
         }
 
         pdc.set(
@@ -245,7 +233,9 @@ public class SellChestManager extends AbstractManager {
         sellChest.getAction().runAllActions(new ObjectThingRun(player));
 
         chest.update();
-        if (hologram != null) {
+        if (exhausted) {
+            unregisterSellChest(loc);
+        } else if (hologram != null) {
             hologram.update(chest);
         }
     }
@@ -339,6 +329,18 @@ public class SellChestManager extends AbstractManager {
     }
 
     public void unregisterSellChest(Location location) {
+        BlockState state = location.getBlock().getState();
+        if (state instanceof Chest chest) {
+            PersistentDataContainer pdc = chest.getPersistentDataContainer();
+            pdc.remove(KEY_IS_SELL_CHEST);
+            pdc.remove(KEY_OWNER);
+            pdc.remove(KEY_OWNER_NAME);
+            pdc.remove(SELL_CHEST_ID);
+            pdc.remove(SELL_CHEST_TIMES);
+            pdc.remove(SELL_CHEST_PRICE);
+            chest.update();
+        }
+
         if (hologram != null) {
             hologram.remove(location);
         }

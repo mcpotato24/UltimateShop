@@ -6,6 +6,7 @@ import cn.superiormc.ultimateshop.managers.SellChestManager;
 import cn.superiormc.ultimateshop.objects.ObjectThingRun;
 import cn.superiormc.ultimateshop.objects.sellchests.ObjectSellChest;
 import org.bukkit.Bukkit;
+import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.*;
@@ -124,6 +125,9 @@ public class SellChestListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
+        if (!destroysBlocks(event.getExplosionResult())) {
+            return;
+        }
         for (Block block : event.blockList()) {
             handleSellChestDestroy(block, true);
         }
@@ -131,9 +135,16 @@ public class SellChestListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
+        if (!destroysBlocks(event.getExplosionResult())) {
+            return;
+        }
         for (Block block : event.blockList()) {
             handleSellChestDestroy(block, true);
         }
+    }
+
+    private boolean destroysBlocks(ExplosionResult result) {
+        return result == ExplosionResult.DESTROY || result == ExplosionResult.DESTROY_WITH_DECAY;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
